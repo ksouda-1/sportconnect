@@ -1,0 +1,20 @@
+# SportConnect Istanbul
+
+Peer-to-peer football (halı saha) matchmaking and venue booking for Istanbul.
+SWE497 Graduation Project I — Altınbaş University, Department of Software Engineering.
+
+| Folder | What |
+|---|---|
+| [`backend/`](backend) | Node.js (Express) + PostgreSQL REST API |
+| `app/` | Flutter app — Web in Project I, iOS/Android in Project II |
+
+## Project I scope
+
+Football only. Accounts, venues with auto-generated hourly slots, creating / joining / leaving /
+cancelling matches, `.edu.tr` campus verification with campus-only matches, player profiles
+(including KVKK data export and account deletion) and in-app notifications, in English and Turkish.
+
+Ratings and reliability scores, the venue admin dashboard, pricing and revenue reports are planned
+for Project II.
+
+See [`backend/README.md`](backend/README.md) for setting up and running the API.
