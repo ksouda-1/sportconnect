@@ -1,0 +1,104 @@
+# SportConnect Istanbul — API
+
+Node.js (Express 5) + PostgreSQL. Football only (Project I).
+
+## Setup
+
+1. Install PostgreSQL 15+ and Node.js 20+.
+2. `npm install`
+3. Copy `.env.example` to `.env` and fill in the database password and a `JWT_SECRET`.
+4. `npm run db:reset` — creates the database if needed, builds the schema, seeds universities and venues,
+   generates slots and adds demo data. **It deletes all existing data.**
+5. `npm run dev` (auto-restart) or `npm start`.
+
+The server keeps about 14 days of 60-minute slots for every venue, based on its opening hours. It tops them up
+when it starts and then every hour.
+
+### Demo accounts (local development only)
+
+All use the password `Demo1234!`.
+
+| Email | Notes |
+|---|---|
+| `ali@example.com` | Verified Altınbaş student; hosts a 7v7 tomorrow at 20:00 (Kağıthane) |
+| `ayse@example.com` | Verified Altınbaş student; hosts a campus-only 5v5 tomorrow at 21:00 (Kadıköy) |
+| `mehmet@example.com` | Not a student; can't join the campus-only match |
+
+### Tests
+
+`npm test` runs the Jest + Supertest suite against a separate database, `sportconnect_test`
+(set `TEST_DB_NAME` to change it), which it rebuilds before every run.
+
+## Conventions
+
+- Base path: `/api/v1`. Send `Authorization: Bearer <token>` on routes marked 🔒. Tokens last 7 days.
+- Errors always look like `{ "error": { "code": "MATCH_FULL", "message": "...", "fields": { ... } } }`.
+  `code` is stable, so the app can translate it (English/Turkish). `fields` appears on validation errors.
+- Times are ISO 8601 in UTC. Date filters (`YYYY-MM-DD`) are calendar days in Istanbul time.
+
+## Endpoints
+
+### Auth
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| POST | `/auth/register` | `email, password, full_name, privacy_accepted: true, district?` | Password: 8+ characters with a digit and a special character. 201 → `{ token, user }` |
+| POST | `/auth/login` | `email, password` | 401 `INVALID_CREDENTIALS`; 423 `ACCOUNT_LOCKED` after 5 failures (15 minutes) |
+
+Logging out means the app deletes its token; tokens are not revoked on the server in Project I.
+
+### My account 🔒
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/me` | Own profile, including `campus` (university) when verified |
+| PATCH | `/me` | Any of `full_name, district, position, skill_level`; `null` clears a field |
+| GET | `/me/matches?scope=upcoming\|past` | Matches I play in or host |
+| GET | `/me/export` | KVKK: personal data as a JSON download |
+| DELETE | `/me` | Body `{ password }`. Anonymizes the account, cancels hosted upcoming matches, leaves joined ones |
+
+`position`: goalkeeper, defender, midfielder, forward. `skill_level`: beginner, intermediate, advanced.
+
+### Players
+| Method | Path | Notes |
+|---|---|---|
+| GET 🔒 | `/users/:id` | Public profile; no email addresses |
+
+### Campus verification
+| Method | Path | Notes |
+|---|---|---|
+| POST 🔒 | `/verification` | `{ edu_email }`. Sends a single-use link valid for 15 minutes. Errors: 422 `UNIVERSITY_NOT_RECOGNIZED`, 409 `EDU_EMAIL_TAKEN` / `ALREADY_VERIFIED`, 429 after 3 requests in an hour |
+| GET | `/verification/confirm?token=` | The link in the email; shows a bilingual confirmation page |
+| POST | `/verification/confirm` | `{ token }`, the same check in JSON for the app |
+
+Subdomains count: `name@ogr.altinbas.edu.tr` matches Altınbaş (`altinbas.edu.tr`).
+
+### Venues
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/venues?district=&format=` | List; `formats` shows what each pitch offers |
+| GET | `/venues/districts` | Districts that have venues, for filters |
+| GET | `/venues/:id` | Details |
+| GET | `/venues/:id/slots?date=YYYY-MM-DD` | That day's slots (today if `date` is left out): `open`, `booked` (with match summary), `maintenance`, `past` |
+
+### Matches
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/matches` | Upcoming matches. Filters: `district, format, date` or `from`/`to`, `venue_id, has_space=true, campus_only=true` |
+| GET | `/matches/:id` | Details and roster. `status`: open, full, cancelled, completed (after the end time) |
+| POST 🔒 | `/matches` | `{ slot_id, format, skill_level?, description?, is_campus_only? }`. The host joins automatically |
+| POST 🔒 | `/matches/:id/join` | |
+| POST 🔒 | `/matches/:id/leave` | Not for the host. Only before kickoff; `left_late` is true within 4 hours of it |
+| POST 🔒 | `/matches/:id/cancel` | Host only, before kickoff. Frees the slot; `cancelled_late` is true within 6 hours of it |
+
+Rules: capacity per format (5v5 8–12, 7v7 12–16, 11v11 18–24; the minimum is a hint only) · the format must be one
+the venue offers · one active match per slot · **409 `SCHEDULE_CONFLICT`** if you already have a match at that
+time · campus-only matches are open only to verified students of the host's university · `price_per_player` is
+indicative, since players pay at the venue.
+
+Join errors: `MATCH_FULL`, `ALREADY_JOINED`, `CAMPUS_ONLY`, `SCHEDULE_CONFLICT`, `MATCH_STARTED`, `MATCH_CANCELLED`.
+
+### Notifications 🔒
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/notifications` | The latest 50 plus `unread_count`. Types: `player_joined`, `player_left` (to the host), `match_cancelled` (to players) |
+| POST | `/notifications/:id/read` | |
+| POST | `/notifications/read-all` | |
