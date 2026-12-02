@@ -33,7 +33,7 @@ class FakeBackend {
         'host': {'id': 'h1', 'full_name': 'Ali Yılmaz'},
         'venue': {
           'id': 'v1', 'name': 'Beşiktaş Sahil Spor Tesisleri', 'district': 'Beşiktaş',
-          'address': 'Çırağan Cad. No:45, Beşiktaş, İstanbul', 'pitch_type': 'Outdoor Artificial Turf',
+          'address': 'Çırağan Cad. No:45, Beşiktaş, İstanbul', 'pitch_type': 'Outdoor Artificial Turf', 'phone': '(0212) 000 00 00', 'is_estimate': true,
         },
         'players': [
           {'id': 'h1', 'full_name': 'Ali Yılmaz', 'position': 'goalkeeper', 'skill_level': null, 'is_host': true},
@@ -44,7 +44,8 @@ class FakeBackend {
   final venue = {
     'id': 'v1', 'name': 'Beşiktaş Sahil Spor Tesisleri', 'district': 'Beşiktaş', 'address': 'Çırağan Cad. No:45',
     'pitch_type': 'Indoor Synthetic', 'formats': ['5v5', '7v7'], 'base_price_per_hour': 1400.0,
-    'open_hour': 9, 'close_hour': 23,
+    'open_hour': 9, 'close_hour': 23, 'phone': '(0212) 000 00 00', 'is_estimate': true,
+    'photo_url': null, 'photo_credit': null,
   };
 
   Future<http.Response> _answer(http.Request request) async {
@@ -58,11 +59,11 @@ class FakeBackend {
       'POST /auth/login' => _json(200, {'token': 'tok', 'user': me}),
       'POST /auth/register' => _json(201, {'token': 'tok', 'user': me}),
       'GET /me' || 'PATCH /me' => _json(200, {'user': me}),
-      'GET /me/matches' || 'GET /matches' => _json(200, {'matches': [match()]}),
+      'GET /matches' => _json(200, {'matches': [match()]}),
+      'GET /me/matches' => _json(200, {'matches': [if (joined) match()]}),
       'GET /matches/m1' || 'POST /matches/m1/join' || 'POST /matches/m1/leave' => _json(200, {'match': match()}),
       'POST /matches' => _json(201, {'match': match()}),
       'GET /venues' => _json(200, {'venues': [venue]}),
-      'GET /venues/districts' => _json(200, {'districts': ['Beşiktaş', 'Kadıköy']}),
       'GET /venues/v1' => _json(200, {'venue': venue}),
       'GET /venues/v1/slots' => _json(200, {
           'slots': [

@@ -10,6 +10,8 @@ Node.js (Express 5) + PostgreSQL. Football only (Project I).
 4. `npm run db:reset` — creates the database if needed, builds the schema, seeds universities and venues,
    generates slots and adds demo data. **It deletes all existing data.**
 5. `npm run dev` (auto-restart) or `npm start`.
+6. Optional: `npm run db:samples` adds 18 sample players and a week of matches for a demo. It keeps all existing
+   data; run it again when the matches are over.
 
 The server keeps about 14 days of 60-minute slots for every venue, based on its opening hours. It tops them up
 when it starts and then every hour.
@@ -20,9 +22,15 @@ All use the password `Demo1234!`.
 
 | Email | Notes |
 |---|---|
-| `ali@example.com` | Verified Altınbaş student; hosts a 7v7 tomorrow at 20:00 (Kağıthane) |
-| `ayse@example.com` | Verified Altınbaş student; hosts a campus-only 5v5 tomorrow at 21:00 (Kadıköy) |
+| `ali@example.com` | Verified Altınbaş student; hosts a 7v7 tomorrow at 20:00 (Edirnekapı Surdibi) |
+| `ayse@example.com` | Verified Altınbaş student; hosts a campus-only 5v5 tomorrow at 21:00 (Göztepe Spor Tesisleri) |
 | `mehmet@example.com` | Not a student; can't join the campus-only match |
+
+### Pitch photos
+
+The seeded pitches are real, but nothing is booked with them: this is a demo. Their photos belong to the people who took
+them, so they are **not in git**. To show them, put the files named in `db/seed.sql` (column `photo`) in
+`backend/venue-photos/`. Without them the app draws a pitch. Ask for permission before putting photos online.
 
 ### Tests
 
@@ -74,7 +82,7 @@ Subdomains count: `name@ogr.altinbas.edu.tr` matches Altınbaş (`altinbas.edu.t
 ### Venues
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/venues?district=&format=` | List; `formats` shows what each pitch offers |
+| GET | `/venues?district=&format=` | List; `formats` shows what each pitch offers. `photo_url` is null without a photo file; `is_estimate` means price and formats are a guess |
 | GET | `/venues/districts` | Districts that have venues, for filters |
 | GET | `/venues/:id` | Details |
 | GET | `/venues/:id/slots?date=YYYY-MM-DD` | That day's slots (today if `date` is left out): `open`, `booked` (with match summary), `maintenance`, `past` |

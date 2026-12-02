@@ -63,10 +63,10 @@ async function addDemoData() {
     ids.push(rows[0].id);
   }
 
-  // Two matches tomorrow evening: an open 7v7 in Kağıthane and a campus-only 5v5 in Kadıköy
+  // Two matches tomorrow evening: an open 7v7 in Eyüpsultan and a campus-only 5v5 in Kadıköy
   const demoMatches = [
-    ['Kağıthane Metro Halı Saha', 20, '7v7', 12, 16, false, ids[0], [ids[2]]],
-    ['Kadıköy Moda Halı Saha', 21, '5v5', 8, 12, true, ids[1], [ids[0]]],
+    ['Edirnekapı Surdibi Halısahalar', 20, '7v7', 12, 16, false, ids[0], [ids[2]]],
+    ['Göztepe Spor Tesisleri', 21, '5v5', 8, 12, true, ids[1], [ids[0]]],
   ];
   for (const [venue, hour, format, min, max, campus, host, others] of demoMatches) {
     const slot = (await db.query(

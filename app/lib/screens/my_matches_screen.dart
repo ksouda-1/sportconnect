@@ -6,7 +6,7 @@ import '../api/models.dart';
 import '../l10n/strings.dart';
 import '../state/session.dart';
 import '../widgets/common.dart';
-import '../widgets/match_card.dart';
+import '../widgets/fixtures.dart';
 
 class MyMatchesScreen extends StatefulWidget {
   const MyMatchesScreen({super.key});
@@ -24,14 +24,14 @@ class _MyMatchesScreenState extends State<MyMatchesScreen> {
     return PageBody(children: [
       PageTitle(
         context.t('nav_my'),
-        trailing: SegmentedButton<bool>(
-          segments: [
-            ButtonSegment(value: false, label: Text(context.t('my_upcoming'))),
-            ButtonSegment(value: true, label: Text(context.t('my_past'))),
-          ],
-          selected: {_past},
-          onSelectionChanged: (s) => setState(() => _past = s.first),
-        ),
+        trailing: Wrap(spacing: 6, children: [
+          for (final past in [false, true])
+            PickChip(
+              context.t(past ? 'my_past' : 'my_upcoming'),
+              selected: _past == past,
+              onTap: () => setState(() => _past = past),
+            ),
+        ]),
       ),
       AsyncView<List<Match>>(
         loadKey: _past,
@@ -44,7 +44,7 @@ class _MyMatchesScreenState extends State<MyMatchesScreen> {
                     ? null
                     : FilledButton(onPressed: () => context.go('/matches'), child: Text(context.t('find_match'))),
               )
-            : Column(children: [for (final m in matches) MatchCard(m, isMine: m.hostId == session.user?.id)]),
+            : Fixtures(matches, myId: session.user?.id),
       ),
     ]);
   }

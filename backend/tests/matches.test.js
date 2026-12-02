@@ -291,9 +291,24 @@ describe('browsing and status', () => {
     expect(venues).toHaveLength(1);
     const today = new Date(Date.now() + 2 * 24 * 3600e3).toISOString().slice(0, 10);
     const slots = (await api().get(`/api/v1/venues/${venues[0].id}/slots?date=${today}`)).body.slots;
-    expect(slots.length).toBe(14); // Kadıköy: 10:00–24:00
-    expect(slots[0]).toMatchObject({ status: 'open', price: 1300, match: null });
+    expect(slots.length).toBe(15); // Kadıköy: 09:00–24:00
+    expect(slots[0]).toMatchObject({ status: 'open', price: 3500, match: null });
   });
+});
+
+test('venues have contact details; a photo only when the file is on this computer', async () => {
+  const { venues } = (await api().get('/api/v1/venues')).body;
+  expect(venues).toContainEqual(expect.objectContaining({ name: 'Vezirspor', phone: '(0216) 321 91 90', is_estimate: false }));
+  const { id } = venues.find((v) => v.name === 'Vezirspor');
+
+  const exists = jest.spyOn(require('fs'), 'existsSync').mockReturnValue(false);
+  const without = (await api().get(`/api/v1/venues/${id}`)).body.venue;
+  exists.mockReturnValue(true);
+  const withPhoto = (await api().get(`/api/v1/venues/${id}`)).body.venue;
+  exists.mockRestore();
+  expect(without).toMatchObject({ photo_url: null, photo_credit: null });
+  expect(withPhoto.photo_url).toMatch(/\/venue-photos\/vezirspor\.jpg$/);
+  expect(withPhoto.photo_credit).toBe('vezirspor.com.tr');
 });
 
 describe('notifications', () => {

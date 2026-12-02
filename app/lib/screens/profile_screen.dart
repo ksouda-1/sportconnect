@@ -6,6 +6,7 @@ import '../api/api_client.dart';
 import '../api/models.dart';
 import '../l10n/strings.dart';
 import '../state/session.dart';
+import '../theme.dart';
 import '../util/download.dart';
 import '../util/validation.dart';
 import '../widgets/common.dart';
@@ -30,8 +31,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     // Just logged out: the router is about to leave this page
     if (user == null) return const SizedBox.shrink();
 
-    return PageBody(maxWidth: 560, children: [
-      PageTitle(context.t('nav_profile')),
+    final about = [
       Section(children: [
         if (_editing)
           _EditForm(user, onDone: () => setState(() => _editing = false))
@@ -41,6 +41,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           OutlinedButton(onPressed: () => setState(() => _editing = true), child: Text(context.t('edit_profile'))),
         ],
       ]),
+    ];
+    final account = [
       if (user.campus == null) Section(title: context.t('campus_title'), children: const [_VerifyForm()]),
       Section(title: context.t('my_data'), children: [
         Align(
@@ -70,6 +72,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ]),
       OutlinedButton(onPressed: () => _leave(context, session), child: Text(context.t('log_out'))),
+    ];
+    Widget column(List<Widget> children) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
+    return PageBody(maxWidth: 1000, children: [
+      PageTitle(context.t('nav_profile')),
+      if (isPhone(context))
+        column([...about, ...account])
+      else
+        Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 24, children: [
+          Expanded(child: column(about)),
+          Expanded(child: column(account)),
+        ]),
     ]);
   }
 

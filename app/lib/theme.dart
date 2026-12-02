@@ -1,60 +1,122 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Colors with a fixed meaning. Everything else comes from the theme's color scheme.
+/// The colors of a match under floodlights. The app is always dark.
 abstract final class AppColors {
-  static const pitch = Color(0xFF0F4C36); // deep turf green: brand, main actions
-  static const turf = Color(0xFF2E8B57); // filled player spots
-  static const floodlight = Color(0xFFFFC83D); // almost full, your own matches
-  static const chalk = Color(0xFFF4F7F3); // page background
-  static const line = Color(0xFFD5DED5); // borders, empty spots
-  static const ink = Color(0xFF14231C);
-  static const inkSoft = Color(0xFF4D5F55);
+  static const night = Color(0xFF06140E); // bars and panels
+  static const turf = Color(0xFF0C2B1E); // page background
+  static const turfLight = Color(0xFF123A29); // chips, hovered rows
+  static const grass = Color(0xFF1D6B43); // stripes of a drawn pitch
+  static const grassDark = Color(0xFF1A6140);
+  static const line = Color(0xFF2B5443);
+  static const ink = Color(0xFFF4FBF4);
+  static const inkSoft = Color(0xFFA9C4B5);
+  static const bib = Color(0xFFFF6A2B); // the orange of training bibs: main actions, you, last places
+  static const onBib = Color(0xFF1D0A02);
 }
 
-const condensed = 'RobotoCondensed';
+/// Narrower screens get the phone layout, with tabs at the bottom.
+bool isPhone(BuildContext context) => MediaQuery.sizeOf(context).width < 760;
+
+/// Scoreboard letters, for headings, times and numbers.
+TextStyle display(double size, {Color color = AppColors.ink}) => TextStyle(
+      fontFamily: 'SairaExtraCondensed',
+      fontFamilyFallback: const ['Barlow'], // has the ₺ sign
+      fontWeight: FontWeight.w800,
+      fontSize: size,
+      height: 0.97,
+      letterSpacing: size * -0.01,
+      color: color,
+    );
 
 ThemeData buildTheme() {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: AppColors.pitch,
-    primary: AppColors.pitch,
-    onPrimary: Colors.white,
-    surface: Colors.white,
+  const scheme = ColorScheme.dark(
+    primary: AppColors.bib,
+    onPrimary: AppColors.onBib,
+    secondary: AppColors.ink,
+    onSecondary: AppColors.night,
+    surface: AppColors.turf,
     onSurface: AppColors.ink,
     onSurfaceVariant: AppColors.inkSoft,
+    surfaceContainerHighest: AppColors.turfLight,
+    outline: Color(0xFF6F9A85),
     outlineVariant: AppColors.line,
+    error: Color(0xFFFFB4A9),
+    onError: Color(0xFF3A0703),
   );
-  final base = ThemeData(colorScheme: scheme, fontFamily: 'Roboto', scaffoldBackgroundColor: AppColors.chalk);
-  TextStyle? head(TextStyle? s) => s?.copyWith(fontFamily: condensed, fontWeight: FontWeight.w700, height: 1.1);
-  const shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(8)));
-  const buttonSize = Size(64, 48);
+  final base = ThemeData(colorScheme: scheme, fontFamily: 'Barlow', scaffoldBackgroundColor: AppColors.turf);
+  TextStyle body(double size, [FontWeight weight = FontWeight.w400]) => TextStyle(
+      fontFamily: 'Barlow', fontSize: size, fontWeight: weight, height: 1.45, letterSpacing: 0, color: AppColors.ink);
+  const shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(6)));
+  const buttonSize = Size(64, 52);
+  const buttonPadding = EdgeInsets.symmetric(horizontal: 24);
+  const buttonText = TextStyle(fontFamily: 'Barlow', fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: 0);
 
   return base.copyWith(
     textTheme: base.textTheme.copyWith(
-      headlineMedium: head(base.textTheme.headlineMedium),
-      headlineSmall: head(base.textTheme.headlineSmall),
-      titleLarge: head(base.textTheme.titleLarge),
-      titleMedium: base.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+      headlineMedium: display(56),
+      headlineSmall: display(40),
+      titleLarge: display(34),
+      titleMedium: body(17, FontWeight.w500),
+      bodyLarge: body(17),
+      bodyMedium: body(17),
+      bodySmall: body(15),
+      labelLarge: body(17, FontWeight.w600),
     ),
+    dividerTheme: const DividerThemeData(color: AppColors.line, space: 1, thickness: 1),
+    focusColor: AppColors.bib.withValues(alpha: 0.35),
+    hoverColor: AppColors.turfLight.withValues(alpha: 0.7),
     cardTheme: const CardThemeData(
       elevation: 0,
-      color: Colors.white,
+      color: AppColors.night,
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(12)),
-        side: BorderSide(color: AppColors.line),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(8))),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+          minimumSize: buttonSize, padding: buttonPadding, shape: shape, textStyle: buttonText),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: buttonSize,
+        padding: buttonPadding,
+        shape: shape,
+        textStyle: buttonText,
+        foregroundColor: AppColors.ink,
+        side: const BorderSide(color: Color(0xAAF4FBF4), width: 2),
       ),
     ),
-    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: buttonSize, shape: shape)),
-    outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: buttonSize, shape: shape)),
-    inputDecorationTheme: const InputDecorationTheme(
-      border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(8))),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.ink,
+        minimumSize: const Size(48, 48),
+        shape: shape,
+        textStyle: buttonText.copyWith(fontSize: 17, fontWeight: FontWeight.w600),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(6))),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: AppColors.turf,
+      hintStyle: body(17).copyWith(color: AppColors.inkSoft),
       helperMaxLines: 3,
       errorMaxLines: 3,
     ),
-    dialogTheme: const DialogThemeData(backgroundColor: Colors.white, surfaceTintColor: Colors.transparent),
-    snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating, width: 420),
+    popupMenuTheme: PopupMenuThemeData(
+      color: AppColors.turfLight,
+      shape: shape,
+      labelTextStyle: WidgetStatePropertyAll(body(17, FontWeight.w500)),
+    ),
+    dialogTheme: const DialogThemeData(
+      backgroundColor: AppColors.night,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(8))),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      width: 420,
+      backgroundColor: AppColors.ink,
+      contentTextStyle: body(17, FontWeight.w500).copyWith(color: AppColors.night),
+    ),
   );
 }

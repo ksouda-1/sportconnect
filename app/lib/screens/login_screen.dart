@@ -39,8 +39,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => PageBody(maxWidth: 440, children: [
-        const SizedBox(height: 16),
+  Widget build(BuildContext context) => PageBody(maxWidth: 460, children: [
         PageTitle(context.t('login_title')),
         Section(children: [
           Form(

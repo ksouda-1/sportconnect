@@ -1,5 +1,6 @@
 const db = require('../db');
 const { notFound } = require('../errors');
+const { photoUrl } = require('./venuePhotos');
 
 /** Capacity per format (SRS BR-5.1). The minimum is shown as a hint only in Project I. */
 const FORMATS = {
@@ -16,7 +17,8 @@ const MATCH_SELECT = `
          m.is_campus_only, m.university_id, un.name AS university_name,
          m.status, m.cancelled_at, m.cancelled_late, m.created_at,
          s.id AS slot_id, s.start_time, s.end_time, s.price,
-         v.id AS venue_id, v.name AS venue_name, v.district, v.address, v.pitch_type,
+         v.id AS venue_id, v.name AS venue_name, v.district, v.address, v.pitch_type, v.phone, v.is_estimate,
+         v.photo, v.photo_credit,
          h.full_name AS host_name,
          (SELECT count(*)::int FROM match_participants p
            WHERE p.match_id = m.id AND p.status = 'confirmed') AS player_count
@@ -50,7 +52,17 @@ function shapeMatch(row, now = new Date()) {
     // Indicative share only: players pay at the venue (SRS BR-6.6)
     price_per_player: Math.round(price / Math.max(row.player_count, 1)),
     host: row.host_id ? { id: row.host_id, full_name: row.host_name } : null,
-    venue: { id: row.venue_id, name: row.venue_name, district: row.district, address: row.address, pitch_type: row.pitch_type },
+    venue: {
+      id: row.venue_id,
+      name: row.venue_name,
+      district: row.district,
+      address: row.address,
+      pitch_type: row.pitch_type,
+      phone: row.phone,
+      is_estimate: row.is_estimate,
+      photo_url: photoUrl(row.photo),
+      photo_credit: photoUrl(row.photo) && row.photo_credit,
+    },
     slot_id: row.slot_id,
     cancelled_at: row.cancelled_at,
     cancelled_late: row.cancelled_late,

@@ -13,8 +13,8 @@ void main() {
     await initializeDateFormatting();
     // Real fonts, so that texts have their real width and layout problems show up
     for (final (family, files) in [
-      ('Roboto', ['Roboto-Regular', 'Roboto-Medium', 'Roboto-Bold']),
-      ('RobotoCondensed', ['RobotoCondensed-Bold']),
+      ('Barlow', ['Barlow-Regular', 'Barlow-Medium', 'Barlow-SemiBold', 'Barlow-Bold']),
+      ('SairaExtraCondensed', ['SairaExtraCondensed-ExtraBold']),
     ]) {
       final loader = FontLoader(family);
       for (final f in files) {
@@ -50,8 +50,10 @@ void main() {
   testWidgets('a guest opens a match, logs in, comes back, joins and leaves', (tester) async {
     final fake = FakeBackend();
     await open(tester, fake, '/matches');
-    await tap(tester, 'Beşiktaş Sahil Spor Tesisleri');
-    expect(find.text('1 of 16 players'), findsOneWidget);
+    await tester.ensureVisible(find.text('Beşiktaş Sahil Spor Tesisleri').first); // the last one is the pitch itself
+    await tester.tap(find.text('Beşiktaş Sahil Spor Tesisleri').first);
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 16'), findsOneWidget);
 
     await tap(tester, 'Log in to join');
     await tester.enterText(find.byType(TextFormField).at(0), 'can@example.com');
@@ -60,14 +62,52 @@ void main() {
     await tester.pumpAndSettle();
 
     await tap(tester, 'Join match');
-    expect(find.text('2 of 16 players'), findsOneWidget);
-    expect(find.text('Can Öztürk (You)'), findsOneWidget);
+    expect(find.text('2 of 16'), findsOneWidget);
+    expect(find.text('You'), findsOneWidget);
 
     await tap(tester, 'Leave match');
     expect(find.text('Leave this match?'), findsOneWidget);
     await tap(tester, 'Leave match');
-    expect(find.text('1 of 16 players'), findsOneWidget);
+    expect(find.text('1 of 16'), findsOneWidget);
     expect(find.text('Join match'), findsOneWidget);
+  });
+
+  testWidgets('a shirt shows the player; an empty shirt joins the match', (tester) async {
+    final fake = FakeBackend();
+    await open(tester, fake, '/matches/m1', loggedIn: true);
+    await tap(tester, 'Ali');
+    expect(find.text('Ali Yılmaz'), findsOneWidget);
+    expect(find.text('Goalkeeper, Host'), findsOneWidget);
+    await tap(tester, 'Close');
+
+    expect(find.text('Free'), findsNWidgets(15));
+    await tap(tester, 'Free');
+    expect(fake.joined, isTrue);
+    expect(find.text('Free'), findsNWidgets(14));
+    await tap(tester, 'Free'); // already in: nothing happens
+    expect(find.text('2 of 16'), findsOneWidget);
+  });
+
+  testWidgets('the filters on the home page ask the server', (tester) async {
+    final fake = FakeBackend();
+    await open(tester, fake, '/matches');
+    expect(find.text('Take a spot'), findsOneWidget);
+    await tap(tester, 'With space');
+    await tap(tester, 'All districts');
+    await tap(tester, 'Beşiktaş');
+    expect(fake.requests.last.url.queryParameters, {'has_space': 'true', 'district': 'Beşiktaş'});
+  });
+
+  testWidgets('the headline does not offer a match you are already in', (tester) async {
+    await open(tester, FakeBackend()..joined = true, '/matches', loggedIn: true);
+    expect(find.text('Take a spot'), findsNothing);
+    expect(find.text('Football in Istanbul, any night'), findsOneWidget);
+  });
+
+  testWidgets('the home page explains what went wrong', (tester) async {
+    await open(tester, FakeBackend()..overrides['GET /venues'] = apiError(404, 'NOT_FOUND'), '/matches');
+    expect(find.text('This no longer exists.'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
   });
 
   testWidgets('losing the last spot explains why', (tester) async {
@@ -89,6 +129,13 @@ void main() {
     expect(find.text('Bring a dark shirt.'), findsOneWidget);
   });
 
+  testWidgets('a pitch shows its phone, that the price is a guess, and that nothing is really booked', (tester) async {
+    await open(tester, FakeBackend(), '/venues/v1');
+    expect(find.text('(0212) 000 00 00'), findsOneWidget);
+    expect(find.text('About ₺1,400 per hour (estimate)'), findsOneWidget);
+    expect(find.textContaining('Demo:'), findsOneWidget);
+  });
+
   testWidgets('registering checks the form and the privacy notice first', (tester) async {
     final fake = FakeBackend();
     await open(tester, fake, '/register');
@@ -103,7 +150,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(2), 'Demo1234!');
     await tester.tap(find.byType(Checkbox));
     await tap(tester, 'Create account');
-    expect(find.text('Find a match'), findsOneWidget);
+    expect(find.text('Take a spot'), findsOneWidget);
   });
 
   testWidgets('private pages ask for a login; logging out returns to the matches', (tester) async {
@@ -113,15 +160,15 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await open(tester, FakeBackend(), '/profile', loggedIn: true);
     await tap(tester, 'Log out');
-    expect(find.text('Find a match'), findsOneWidget);
+    expect(find.text('Take a spot'), findsOneWidget);
     expect(find.text('Log in'), findsOneWidget);
   });
 
   testWidgets('switching the language', (tester) async {
     await open(tester, FakeBackend(), '/matches');
     await tap(tester, 'TR');
-    expect(find.text('Maç bul'), findsOneWidget);
-    expect(find.text('15 kişilik yer var'), findsOneWidget);
+    expect(find.text('Yerini al'), findsOneWidget);
+    expect(find.textContaining('15 kişilik yer var'), findsOneWidget);
   });
 
   // A layout that doesn't fit throws an overflow error, which fails the test
@@ -131,11 +178,11 @@ void main() {
         for (final path in [
           '/matches', '/matches/m1', '/venues', '/venues/v1', '/players/h1', '/my', '/profile', '/notifications',
         ]) {
-          await open(tester, FakeBackend(), path, loggedIn: true, language: language, size: size);
+          await open(tester, FakeBackend()..joined = true, path, loggedIn: true, language: language, size: size);
           expect(tester.takeException(), isNull, reason: path);
           await tester.pumpWidget(const SizedBox());
         }
-        for (final path in ['/login', '/register']) {
+        for (final path in ['/matches', '/login', '/register']) {
           await open(tester, FakeBackend(), path, language: language, size: size);
           expect(tester.takeException(), isNull, reason: path);
           await tester.pumpWidget(const SizedBox());

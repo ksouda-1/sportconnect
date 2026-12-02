@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../api/models.dart';
 import '../l10n/strings.dart';
 import '../state/session.dart';
+import '../theme.dart';
 import '../util/format.dart';
 import '../widgets/common.dart';
 import '../widgets/player_avatar.dart';
@@ -14,7 +15,7 @@ class PlayerScreen extends StatelessWidget {
   final String id;
 
   @override
-  Widget build(BuildContext context) => PageBody(maxWidth: 560, backTo: '/matches', children: [
+  Widget build(BuildContext context) => PageBody(maxWidth: 560, children: [
         AsyncView<Profile>(
           load: () => context.read<Session>().api.player(id),
           builder: (context, player) => Section(children: [ProfileSummary(player)]),
@@ -36,17 +37,20 @@ class ProfileSummary extends StatelessWidget {
     };
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        PlayerAvatar(profile.fullName, radius: 32),
+        PlayerAvatar(profile.fullName, radius: 36),
         const SizedBox(width: 16),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Semantics(
               header: true,
-              child: Text(profile.fullName, style: Theme.of(context).textTheme.headlineSmall),
+              child: Text(profile.fullName, style: display(40)),
             ),
             const SizedBox(height: 4),
             if (profile.email != null) Text(profile.email!),
-            Text(context.t('member_since', {'date': context.monthYear(profile.memberSince)})),
+            Text(
+              context.t('member_since', {'date': context.monthYear(profile.memberSince)}),
+              style: const TextStyle(color: AppColors.inkSoft),
+            ),
           ]),
         ),
       ]),
@@ -54,15 +58,8 @@ class ProfileSummary extends StatelessWidget {
         const SizedBox(height: 16),
         Tag(context.t('campus_verified', {'name': profile.campus!.name}), icon: Icons.school_outlined),
       ],
-      const SizedBox(height: 16),
-      for (final e in details.entries)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Text.rich(TextSpan(children: [
-            TextSpan(text: '${context.t(e.key)}: ', style: const TextStyle(fontWeight: FontWeight.w500)),
-            TextSpan(text: e.value ?? context.t('not_set')),
-          ])),
-        ),
+      const SizedBox(height: 20),
+      for (final e in details.entries) Fact(context.t(e.key), [Text(e.value ?? context.t('not_set'))]),
     ]);
   }
 }

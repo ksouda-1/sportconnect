@@ -2,12 +2,19 @@ const express = require('express');
 const db = require('../db');
 const config = require('../config');
 const { notFound, validation } = require('../errors');
+const { photoUrl } = require('../services/venuePhotos');
 
 const router = express.Router();
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const VENUE_COLUMNS = `id, name, district, address, pitch_type, formats,
-  base_price_per_hour::float AS base_price_per_hour, open_hour, close_hour`;
+  base_price_per_hour::float AS base_price_per_hour, open_hour, close_hour,
+  phone, is_estimate, photo, photo_credit`;
+
+const shapeVenue = ({ photo, photo_credit, ...venue }) => {
+  const url = photoUrl(photo);
+  return { ...venue, photo_url: url, photo_credit: url && photo_credit };
+};
 
 // GET /api/v1/venues?district=Kadıköy&format=7v7
 router.get('/', async (req, res) => {
@@ -20,7 +27,7 @@ router.get('/', async (req, res) => {
     `SELECT ${VENUE_COLUMNS} FROM venues ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY name`,
     params
   );
-  res.json({ venues: rows });
+  res.json({ venues: rows.map(shapeVenue) });
 });
 
 // GET /api/v1/venues/districts — distinct districts, for filter dropdowns
@@ -33,7 +40,7 @@ router.get('/districts', async (req, res) => {
 router.get('/:id', async (req, res) => {
   const { rows } = await db.query(`SELECT ${VENUE_COLUMNS} FROM venues WHERE id = $1`, [req.params.id]);
   if (!rows[0]) throw notFound('Venue');
-  res.json({ venue: rows[0] });
+  res.json({ venue: shapeVenue(rows[0]) });
 });
 
 // GET /api/v1/venues/:id/slots?date=2026-12-05 — that day's slots (Istanbul time); default today
