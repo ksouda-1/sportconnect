@@ -1,0 +1,108 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sportconnect/api/api_client.dart';
+import 'package:sportconnect/state/session.dart';
+
+/// Answers like the real API, from memory, so the app can be tested without a server.
+class FakeBackend {
+  final requests = <http.Request>[];
+
+  /// Forced answers: 'POST /matches/m1/join' → (status, body).
+  final overrides = <String, (int, Object)>{};
+
+  final start = DateTime.now().toUtc().add(const Duration(days: 2));
+  bool joined = false;
+  Map<String, dynamic>? campus;
+
+  Map<String, dynamic> get me => {
+        'id': 'u1', 'full_name': 'Can Öztürk', 'email': 'can@example.com', 'district': 'Şişli',
+        'position': 'defender', 'skill_level': 'advanced', 'campus': campus, 'edu_email': null,
+        'member_since': '2026-10-01T10:00:00.000Z',
+      };
+
+  Map<String, dynamic> match({String status = 'open', bool campusOnly = false}) => {
+        'id': 'm1', 'format': '7v7', 'status': status, 'has_started': false,
+        'start_time': start.toIso8601String(), 'end_time': start.add(const Duration(hours: 1)).toIso8601String(),
+        'skill_level': 'intermediate', 'description': 'Bring a dark shirt.', 'is_campus_only': campusOnly,
+        'campus': campusOnly ? {'university_id': 'uni1', 'university_name': 'Altınbaş Üniversitesi'} : null,
+        'player_count': joined ? 2 : 1, 'min_players': 12, 'max_players': 16, 'spots_left': joined ? 14 : 15,
+        'price': 1400, 'price_per_player': joined ? 700 : 1400,
+        'host': {'id': 'h1', 'full_name': 'Ali Yılmaz'},
+        'venue': {
+          'id': 'v1', 'name': 'Beşiktaş Sahil Spor Tesisleri', 'district': 'Beşiktaş',
+          'address': 'Çırağan Cad. No:45, Beşiktaş, İstanbul', 'pitch_type': 'Outdoor Artificial Turf',
+        },
+        'players': [
+          {'id': 'h1', 'full_name': 'Ali Yılmaz', 'position': 'goalkeeper', 'skill_level': null, 'is_host': true},
+          if (joined) {'id': 'u1', 'full_name': 'Can Öztürk', 'position': null, 'skill_level': null, 'is_host': false},
+        ],
+      };
+
+  final venue = {
+    'id': 'v1', 'name': 'Beşiktaş Sahil Spor Tesisleri', 'district': 'Beşiktaş', 'address': 'Çırağan Cad. No:45',
+    'pitch_type': 'Indoor Synthetic', 'formats': ['5v5', '7v7'], 'base_price_per_hour': 1400.0,
+    'open_hour': 9, 'close_hour': 23,
+  };
+
+  Future<http.Response> _answer(http.Request request) async {
+    requests.add(request);
+    final call = '${request.method} ${request.url.path.replaceFirst('/api/v1', '')}';
+    final forced = overrides[call];
+    if (forced != null) return _json(forced.$1, forced.$2);
+    if (call == 'POST /matches/m1/join') joined = true;
+    if (call == 'POST /matches/m1/leave') joined = false;
+    return switch (call) {
+      'POST /auth/login' => _json(200, {'token': 'tok', 'user': me}),
+      'POST /auth/register' => _json(201, {'token': 'tok', 'user': me}),
+      'GET /me' || 'PATCH /me' => _json(200, {'user': me}),
+      'GET /me/matches' || 'GET /matches' => _json(200, {'matches': [match()]}),
+      'GET /matches/m1' || 'POST /matches/m1/join' || 'POST /matches/m1/leave' => _json(200, {'match': match()}),
+      'POST /matches' => _json(201, {'match': match()}),
+      'GET /venues' => _json(200, {'venues': [venue]}),
+      'GET /venues/districts' => _json(200, {'districts': ['Beşiktaş', 'Kadıköy']}),
+      'GET /venues/v1' => _json(200, {'venue': venue}),
+      'GET /venues/v1/slots' => _json(200, {
+          'slots': [
+            {
+              'id': 's1', 'start_time': start.toIso8601String(), 'price': 1400,
+              'end_time': start.add(const Duration(hours: 1)).toIso8601String(), 'status': 'open', 'match': null,
+            },
+          ],
+        }),
+      'GET /users/h1' => _json(200, {
+          'user': {
+            'id': 'h1', 'full_name': 'Ali Yılmaz', 'district': null, 'position': 'goalkeeper', 'skill_level': null,
+            'campus': null, 'member_since': '2026-10-01T10:00:00.000Z',
+          },
+        }),
+      'GET /notifications' => _json(200, {
+          'notifications': [
+            {
+              'id': 'n1', 'type': 'player_left', 'read_at': null, 'created_at': start.toIso8601String(),
+              'payload': {
+                'match_id': 'm1', 'venue_name': 'Beşiktaş Sahil Spor Tesisleri', 'late': true,
+                'start_time': start.toIso8601String(), 'player_name': 'Ayşe Demir',
+              },
+            },
+          ],
+          'unread_count': 1,
+        }),
+      _ => _json(404, {'error': {'code': 'NOT_FOUND', 'message': call}}),
+    };
+  }
+
+  static http.Response _json(int status, Object body) =>
+      http.Response.bytes(utf8.encode(jsonEncode(body)), status, headers: {'content-type': 'application/json'});
+
+  ApiClient client() => ApiClient(client: MockClient(_answer), baseUrl: 'http://test/api/v1');
+
+  Future<Session> session({bool loggedIn = false, String language = 'en'}) async {
+    SharedPreferences.setMockInitialValues({'locale': language, if (loggedIn) 'token': 'tok'});
+    return Session(client(), await SharedPreferences.getInstance());
+  }
+}
+
+(int, Object) apiError(int status, String code) => (status, {'error': {'code': code, 'message': code}});

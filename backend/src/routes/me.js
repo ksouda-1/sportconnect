@@ -137,6 +137,12 @@ router.delete('/', async (req, res) => {
 
     await client.query('DELETE FROM user_verifications WHERE user_id = $1', [user.id]);
     await client.query('DELETE FROM notifications WHERE user_id = $1', [user.id]);
+    // Other players' notifications mention this user by name ("... joined your match")
+    await client.query(
+      `UPDATE notifications SET payload = jsonb_set(payload, '{player_name}', '"Deleted player"')
+       WHERE payload->>'player_id' = $1::text`,
+      [user.id]
+    );
     await client.query(
       `UPDATE users SET email = 'deleted+' || id || '@deleted.invalid', full_name = 'Deleted player',
               password_hash = '!', district = NULL, position = NULL, skill_level = NULL,
