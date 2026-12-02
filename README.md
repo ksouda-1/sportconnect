@@ -6,7 +6,7 @@ SWE497 Graduation Project I — Altınbaş University, Department of Software En
 | Folder | What |
 |---|---|
 | [`backend/`](backend) | Node.js (Express) + PostgreSQL REST API |
-| `app/` | Flutter app — Web in Project I, iOS/Android in Project II |
+| [`app/`](app) | Flutter app — Web in Project I, iOS/Android in Project II |
 
 ## Project I scope
 
@@ -17,4 +17,4 @@ cancelling matches, `.edu.tr` campus verification with campus-only matches, play
 Ratings and reliability scores, the venue admin dashboard, pricing and revenue reports are planned
 for Project II.
 
-See [`backend/README.md`](backend/README.md) for setting up and running the API.
+See [`backend/README.md`](backend/README.md) for setting up the API, then [`app/README.md`](app/README.md) for the website.

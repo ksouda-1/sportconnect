@@ -84,8 +84,12 @@ describe('KVKK data export and deletion (FR-1.14, 1.15)', () => {
     const joinedNow = (await api().get(`/api/v1/matches/${joined.id}`)).body.match;
     expect(joinedNow.player_count).toBe(1);
 
-    const notes = (await auth(api().get('/api/v1/notifications'), other)).body.notifications.map((n) => n.type);
-    expect(notes).toEqual(expect.arrayContaining(['match_cancelled', 'player_left']));
+    const notes = (await auth(api().get('/api/v1/notifications'), other)).body.notifications;
+    expect(notes.map((n) => n.type)).toEqual(expect.arrayContaining(['match_cancelled', 'player_left', 'player_joined']));
+    // The name is also gone from notifications sent before the deletion
+    for (const n of notes.filter((x) => x.payload.player_id === user.id)) {
+      expect(n.payload.player_name).toBe('Deleted player');
+    }
 
     // The old token and the old login no longer work
     expect((await auth(api().get('/api/v1/me'), user)).status).toBe(401);

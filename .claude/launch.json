@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "backend", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "backend", "run", "start"], "port": 5000 },
+    { "name": "app", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "cd app && flutter run -d web-server --web-port 8080"], "port": 8080 }
+  ]
+}
