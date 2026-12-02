@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -44,6 +46,7 @@ class _SportConnectAppState extends State<SportConnectApp> {
             routerConfig: _router,
             debugShowCheckedModeBanner: false,
             theme: buildTheme(),
+            scrollBehavior: const _DragScroll(),
             onGenerateTitle: (context) => context.t('app_name'),
             locale: session.locale,
             supportedLocales: supportedLocales,
@@ -65,6 +68,14 @@ class _SportConnectAppState extends State<SportConnectApp> {
           ),
         ),
       );
+}
+
+/// Rows that scroll sideways can also be dragged with the mouse.
+class _DragScroll extends MaterialScrollBehavior {
+  const _DragScroll();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => PointerDeviceKind.values.toSet();
 }
 
 /// Only paths inside the app, so a crafted link can't send people elsewhere after login.
@@ -122,6 +133,6 @@ GoRoute _page(String path, Widget Function(GoRouterState) build, [List<RouteBase
       // Pages swap without a slide animation, as on other websites. The key reloads a page when its id changes.
       pageBuilder: (context, state) => NoTransitionPage(
         key: state.pageKey,
-        child: ColoredBox(color: AppColors.chalk, child: KeyedSubtree(key: ValueKey(state.uri.path), child: build(state))),
+        child: ColoredBox(color: AppColors.turf, child: KeyedSubtree(key: ValueKey(state.uri.path), child: build(state))),
       ),
     );

@@ -50,7 +50,11 @@ class Venue {
         formats = (j['formats'] as List).cast<String>(),
         pricePerHour = j['base_price_per_hour'],
         openHour = j['open_hour'],
-        closeHour = j['close_hour'];
+        closeHour = j['close_hour'],
+        phone = j['phone'],
+        isEstimate = j['is_estimate'] ?? false,
+        photoUrl = j['photo_url'],
+        photoCredit = j['photo_credit'];
 
   final String id;
   final String name;
@@ -61,7 +65,16 @@ class Venue {
   final num pricePerHour;
   final int openHour;
   final int closeHour;
+  final String? phone;
+
+  /// The price and formats are our guess; the venue doesn't publish them.
+  final bool isEstimate;
+  final String? photoUrl;
+  final String? photoCredit;
 }
+
+/// The districts that have pitches, for filters.
+List<String> districtsOf(List<Venue> venues) => {for (final v in venues) v.district}.toList()..sort();
 
 class Slot {
   Slot.fromJson(Json j)
@@ -127,9 +140,15 @@ class Match {
         district = j['venue']['district'],
         address = j['venue']['address'],
         pitchType = j['venue']['pitch_type'],
+        phone = j['venue']['phone'],
+        isEstimate = j['venue']['is_estimate'] ?? false,
+        photoUrl = j['venue']['photo_url'],
+        photoCredit = j['venue']['photo_credit'],
         players = [for (final p in (j['players'] as List? ?? [])) RosterPlayer.fromJson(p)];
 
   final String id;
+  final String? photoUrl;
+  final String? photoCredit;
   final String format;
 
   /// open, full, cancelled or completed
@@ -153,11 +172,18 @@ class Match {
   final String district;
   final String? address;
   final String? pitchType;
+  final String? phone;
+
+  /// The venue doesn't publish its price; this one is our guess.
+  final bool isEstimate;
 
   /// Only filled in by the match details call.
   final List<RosterPlayer> players;
 
   int get spotsLeft => maxPlayers > playerCount ? maxPlayers - playerCount : 0;
+
+  /// Not started, played or cancelled yet.
+  bool get isUpcoming => !hasStarted && (status == 'open' || status == 'full');
 
   /// What the given user can do with this match. The server checks all of this again.
   MatchAction actionFor(Profile? user) {

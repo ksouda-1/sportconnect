@@ -5,6 +5,7 @@ import 'package:sportconnect/api/api_client.dart';
 import 'package:sportconnect/api/models.dart';
 import 'package:sportconnect/app.dart';
 import 'package:sportconnect/l10n/strings.dart';
+import 'package:sportconnect/util/line_up.dart';
 import 'package:sportconnect/state/session.dart';
 import 'package:sportconnect/util/format.dart';
 import 'package:sportconnect/util/validation.dart';
@@ -147,6 +148,41 @@ void main() {
       fake.overrides.clear();
       await session.start();
       expect(session.isLoggedIn, isTrue);
+    });
+  });
+
+  group('line-up', () {
+    RosterPlayer player(int i, [String? position]) => RosterPlayer.fromJson({'id': '$i', 'full_name': 'P$i', 'position': position});
+
+    test('has a spot or a place on the bench for everyone, in every format', () {
+      formatCapacity.forEach((format, capacity) {
+        final places = capacity.$2;
+        expect(places - spotsFor(format).length, 2, reason: format);
+        for (final position in [null, ...positions]) {
+          final players = [for (var i = 0; i < places; i++) player(i, position)];
+          expect(lineUp(format, players, places).nonNulls.toSet(), players.toSet(), reason: '$format $position');
+        }
+      });
+    });
+
+    test('nobody moves when someone joins', () {
+      final players = [for (var i = 0; i < 16; i++) player(i, [null, ...positions][i % 5])];
+      for (var n = 1; n < 16; n++) {
+        final before = lineUp('7v7', players.sublist(0, n), 16);
+        final after = lineUp('7v7', players.sublist(0, n + 1), 16);
+        for (var i = 0; i < 16; i++) {
+          if (before[i] != null) expect(after[i], before[i]);
+        }
+      }
+    });
+
+    test('puts players where they play and spreads them over both teams', () {
+      final result = lineUp('7v7', [player(1), player(2, 'goalkeeper'), player(3, 'goalkeeper'), player(4, 'goalkeeper')], 16);
+      final spots = spotsFor('7v7');
+      final goals = [for (var i = 0; i < spots.length; i++) if (spots[i].position == 'goalkeeper') result[i]?.id];
+      expect(goals, unorderedEquals(['2', '3']));
+      expect(result.take(7).nonNulls.length, 2);
+      expect(result.skip(7).nonNulls.length, 2);
     });
   });
 }

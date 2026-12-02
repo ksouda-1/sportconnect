@@ -72,11 +72,7 @@ class ApiClient {
   Future<Profile> player(String id) async => Profile.fromJson((await _send('GET', '/users/$id'))['user']);
 
   // ---- Venues ----
-  Future<List<Venue>> venues({String? district, String? format}) async =>
-      _list((await _send('GET', '/venues', query: {'district': district, 'format': format}))['venues'], Venue.fromJson);
-
-  Future<List<String>> districts() async =>
-      ((await _send('GET', '/venues/districts'))['districts'] as List).cast<String>();
+  Future<List<Venue>> venues() async => _list((await _send('GET', '/venues'))['venues'], Venue.fromJson);
 
   Future<Venue> venue(String id) async => Venue.fromJson((await _send('GET', '/venues/$id'))['venue']);
 

@@ -13,14 +13,20 @@ INSERT INTO universities (name, domain) VALUES
     ('Bahçeşehir Üniversitesi', 'bau.edu.tr'),
     ('İstanbul Bilgi Üniversitesi', 'bilgi.edu.tr');
 
-INSERT INTO venues (name, district, address, pitch_type, formats, base_price_per_hour, open_hour, close_hour) VALUES
-    ('Kağıthane Metro Halı Saha', 'Kağıthane', 'Gürsel Mah., Kağıthane, İstanbul',
-        'Outdoor Artificial Turf', ARRAY['5v5', '7v7'], 1400.00, 10, 24),
-    ('Beşiktaş Sahil Spor Tesisleri', 'Beşiktaş', 'Çırağan Cad. No:45, Beşiktaş, İstanbul',
-        'Indoor Synthetic', ARRAY['5v5'], 1600.00, 9, 23),
-    ('Kadıköy Moda Halı Saha', 'Kadıköy', 'Caferağa Mah., Kadıköy, İstanbul',
-        'Outdoor Artificial Turf', ARRAY['5v5', '7v7'], 1300.00, 10, 24),
-    ('Şişli Merkez Spor Kompleksi', 'Şişli', 'Halaskargazi Cad., Şişli, İstanbul',
-        'Outdoor Artificial Turf', ARRAY['7v7', '11v11'], 2800.00, 8, 22),
-    ('Bakırköy Sahil Halı Saha', 'Bakırköy', 'Ataköy 7-8-9-10. Kısım Mah., Bakırköy, İstanbul',
-        'Outdoor Artificial Turf', ARRAY['5v5', '7v7'], 1200.00, 10, 24);
+-- Real Istanbul pitches. Names, addresses, phones and hours: Google Maps, December 2026. Only Vezirspor publishes its
+-- price (7000 TL for 75 minutes on its 6-a-side pitch); is_estimate marks the others. Pitches that close after midnight
+-- stop at 24 here. The hours of Burak Spor Tesisleri are not published.
+INSERT INTO venues (name, district, address, phone, pitch_type, formats, base_price_per_hour, is_estimate,
+                    open_hour, close_hour, photo, photo_credit) VALUES
+    ('Vezirspor', 'Üsküdar', 'Burhaniye, Hacı Reşitpaşa Sk. No:8, 34676 Üsküdar/İstanbul', '(0216) 321 91 90',
+        'Outdoor Artificial Turf', ARRAY['5v5'], 5600, FALSE, 8, 24, 'vezirspor.jpg', 'vezirspor.com.tr'),
+    ('Edirnekapı Surdibi Halısahalar', 'Eyüpsultan', 'Defterdar, Savaklar Cd. No:6, 34050 Eyüpsultan/İstanbul', '(0212) 449 91 39',
+        'Outdoor Artificial Turf', ARRAY['5v5', '7v7'], 3500, TRUE, 9, 24, 'edirnekapi-surdibi.jpg', 'Fouad Labandji, Google Maps'),
+    ('Burak Spor Tesisleri', 'Bahçelievler', 'Yenibosna Merkez, Ayvaz Sk. No:3, 34197 Bahçelievler/İstanbul', '(0212) 651 94 15',
+        'Indoor Synthetic', ARRAY['5v5', '7v7'], 3500, TRUE, 10, 24, 'burak.jpg', 'mustafa gülpınar, Google Maps'),
+    ('Göztepe Spor Tesisleri', 'Kadıköy', 'Göztepe, Tütüncü Mehmetefendi Cd. 18/A, 34730 Kadıköy/İstanbul', '(0216) 386 10 10',
+        'Outdoor Artificial Turf', ARRAY['5v5', '7v7'], 3500, TRUE, 9, 24, 'goztepe.jpg', 'Kayhan Turan, Google Maps'),
+    ('Asil Spor Tesisleri', 'Ümraniye', 'Elmalıkent, TRT Cd. No:16, 34764 Ümraniye/İstanbul', '(0216) 632 33 88',
+        'Indoor Synthetic', ARRAY['5v5', '7v7'], 3500, TRUE, 11, 24, 'asil.jpg', 'Asil Spor Tesisleri, Google Maps'),
+    ('Futbol Center Halı Saha', 'Küçükçekmece', 'İnönü, Erler Cd., 34295 Küçükçekmece/İstanbul', '(0212) 471 65 54',
+        'Indoor Synthetic', ARRAY['5v5', '7v7'], 3500, TRUE, 10, 24, 'futbol-center.jpg', 'mustafa ortakcı, Google Maps');

@@ -60,8 +60,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String? _text(String? key) => key == null ? null : context.t(key);
 
   @override
-  Widget build(BuildContext context) => PageBody(maxWidth: 440, children: [
-        const SizedBox(height: 16),
+  Widget build(BuildContext context) => PageBody(maxWidth: 460, children: [
         PageTitle(context.t('register_title')),
         Section(children: [
           Form(

@@ -1,7 +1,8 @@
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
+import '../theme.dart';
+import 'app_shell.dart';
 
 void showMessage(BuildContext context, String text) {
   final messenger = ScaffoldMessenger.of(context);
@@ -11,36 +12,45 @@ void showMessage(BuildContext context, String text) {
   messenger.showSnackBar(SnackBar(content: Text(text), width: width < 460 ? width - 32 : 420));
 }
 
-/// A scrolling page with centered content that doesn't get too wide on big screens.
+/// Keeps content centered and not too wide, with space at the sides.
+class Content extends StatelessWidget {
+  const Content({super.key, required this.child, this.maxWidth = 1240});
+  final Widget child;
+  final double maxWidth;
+
+  /// Space at the left and right of every page.
+  static double gutter(BuildContext context) => (MediaQuery.sizeOf(context).width * 0.04).clamp(16, 48);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.symmetric(horizontal: gutter(context)),
+        child: Align(
+          alignment: Alignment.topCenter,
+          heightFactor: 1,
+          child: SizedBox(width: maxWidth, child: child),
+        ),
+      );
+}
+
+/// A scrolling page: the header, then centered content.
 class PageBody extends StatelessWidget {
-  const PageBody({super.key, required this.children, this.maxWidth = 880, this.backTo});
+  const PageBody({super.key, required this.children, this.maxWidth = 1240});
 
   final List<Widget> children;
   final double maxWidth;
 
-  /// Shows a back link to this path at the top.
-  final String? backTo;
-
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 40),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: maxWidth),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              if (backTo != null)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: () => context.canPop() ? context.pop() : context.go(backTo!),
-                    icon: const Icon(Icons.arrow_back, size: 18),
-                    label: Text(context.t('back')),
-                  ),
-                ),
-              ...children,
-            ]),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const ColoredBox(color: AppColors.night, child: SiteHeader()),
+          Content(
+            maxWidth: maxWidth,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 32, bottom: 56),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+            ),
           ),
-        ),
+        ]),
       );
 }
 
@@ -51,21 +61,21 @@ class PageTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.only(bottom: 20),
         child: Wrap(
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 16,
           runSpacing: 12,
           children: [
-            Semantics(header: true, child: Text(text, style: Theme.of(context).textTheme.headlineMedium)),
+            Semantics(header: true, child: Text(text, style: display(isPhone(context) ? 44 : 60))),
             ?trailing,
           ],
         ),
       );
 }
 
-/// A white box with a title.
+/// A dark box with a title.
 class Section extends StatelessWidget {
   const Section({super.key, this.title, required this.children});
   final String? title;
@@ -111,10 +121,13 @@ class EmptyState extends StatelessWidget {
 /// Loads data and shows a spinner, an error with a retry button, or the result.
 /// Loads again when [loadKey] changes (for example new filters) or when [reloadOn] fires.
 class AsyncView<T> extends StatefulWidget {
-  const AsyncView({super.key, required this.load, required this.builder, this.loadKey, this.reloadOn});
+  const AsyncView({super.key, required this.load, required this.builder, this.around, this.loadKey, this.reloadOn});
 
   final Future<T> Function() load;
   final Widget Function(BuildContext context, T data) builder;
+
+  /// Put around the spinner or the error, for views that are a whole page.
+  final Widget Function(Widget child)? around;
   final Object? loadKey;
   final Listenable? reloadOn;
 
@@ -173,18 +186,16 @@ class _AsyncViewState<T> extends State<AsyncView<T>> {
 
   @override
   Widget build(BuildContext context) {
-    if (_error != null) {
-      return EmptyState(
-        context.errorText(_error!),
-        icon: Icons.error_outline,
-        action: OutlinedButton(onPressed: _load, child: Text(context.t('retry'))),
-      );
-    }
     final data = _data;
-    if (data == null) {
-      return const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator()));
-    }
-    return widget.builder(context, data);
+    if (_error == null && data != null) return widget.builder(context, data);
+    final child = _error == null
+        ? const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator()))
+        : EmptyState(
+            context.errorText(_error!),
+            icon: Icons.error_outline,
+            action: OutlinedButton(onPressed: _load, child: Text(context.t('retry'))),
+          );
+    return widget.around?.call(child) ?? child;
   }
 }
 
@@ -238,7 +249,7 @@ class ActionButtonState extends State<ActionButton> {
       ButtonKind.outlined => OutlinedButton(onPressed: onPressed, child: child),
       ButtonKind.danger => OutlinedButton(
           onPressed: onPressed,
-          style: OutlinedButton.styleFrom(foregroundColor: error, side: BorderSide(color: error)),
+          style: OutlinedButton.styleFrom(foregroundColor: error, side: BorderSide(color: error, width: 2)),
           child: child,
         ),
     };
@@ -272,7 +283,10 @@ Future<bool> confirm(BuildContext context, {required String title, required Stri
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.t('cancel_action'))),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
             onPressed: () => Navigator.pop(context, true),
             child: Text(action),
           ),
@@ -306,6 +320,7 @@ class ChoiceField extends StatelessWidget {
         child: DropdownButtonHideUnderline(
           child: DropdownButton<String?>(
             value: options.containsKey(value) ? value : null,
+            dropdownColor: AppColors.turfLight,
             isExpanded: true,
             items: [
               DropdownMenuItem(value: null, child: Text(anyLabel, overflow: TextOverflow.ellipsis)),
@@ -315,6 +330,99 @@ class ChoiceField extends StatelessWidget {
             onChanged: onChanged,
           ),
         ),
+      );
+}
+
+/// A choice out of a few. The chosen one is white.
+class PickChip extends StatelessWidget {
+  const PickChip(this.label, {super.key, required this.selected, required this.onTap});
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        selected: selected,
+        child: Material(
+          color: selected ? AppColors.ink : AppColors.turfLight,
+          borderRadius: BorderRadius.circular(6),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(onTap: onTap, child: _ChipText(label, selected: selected)),
+        ),
+      );
+}
+
+/// A chip that opens a list. The first entry ([anyLabel]) means "no choice" (null).
+class MenuChip extends StatelessWidget {
+  const MenuChip({
+    super.key,
+    required this.label,
+    required this.anyLabel,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+
+  /// What is being chosen, for the tooltip and screen readers.
+  final String label;
+  final String anyLabel;
+  final String? value;
+  final List<String> options;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: value != null ? AppColors.ink : AppColors.turfLight,
+        borderRadius: BorderRadius.circular(6),
+        clipBehavior: Clip.antiAlias,
+        child: PopupMenuButton<String>(
+          tooltip: label,
+          position: PopupMenuPosition.under,
+          initialValue: value ?? '',
+          onSelected: (v) => onChanged(v.isEmpty ? null : v),
+          itemBuilder: (_) => [
+            PopupMenuItem(value: '', child: Text(anyLabel)),
+            for (final o in options) PopupMenuItem(value: o, child: Text(o)),
+          ],
+          child: _ChipText(value ?? anyLabel, selected: value != null, icon: Icons.expand_more),
+        ),
+      );
+}
+
+class _ChipText extends StatelessWidget {
+  const _ChipText(this.text, {required this.selected, this.icon});
+  final String text;
+  final bool selected;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? AppColors.night : AppColors.ink;
+    return Container(
+      constraints: const BoxConstraints(minHeight: 44),
+      padding: EdgeInsets.only(left: 16, right: icon == null ? 16 : 10),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Text(text, style: TextStyle(fontWeight: FontWeight.w600, color: color)),
+        if (icon != null) ...[const SizedBox(width: 4), Icon(icon, size: 22, color: color)],
+      ]),
+    );
+  }
+}
+
+/// A small label with one or more lines under it.
+class Fact extends StatelessWidget {
+  const Fact(this.label, this.lines, {super.key});
+  final String label;
+  final List<Widget> lines;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 18),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: const TextStyle(fontSize: 15, color: AppColors.inkSoft)),
+          ...lines,
+        ]),
       );
 }
 
@@ -329,18 +437,17 @@ class Tag extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(color: color.background, borderRadius: BorderRadius.circular(6)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (icon != null) ...[Icon(icon, size: 14, color: color.text), const SizedBox(width: 4)],
+          if (icon != null) ...[Icon(icon, size: 16, color: color.text), const SizedBox(width: 4)],
           Flexible(
-            child: Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: color.text)),
+            child: Text(text, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: color.text)),
           ),
         ]),
       );
 }
 
 enum AppTagColor {
-  neutral(Color(0xFFE9EFE9), Color(0xFF2B3D33)),
-  highlight(Color(0xFFFFC83D), Color(0xFF3A2A00)),
-  danger(Color(0xFFFBE3DF), Color(0xFF8C1D12));
+  neutral(AppColors.line, AppColors.ink),
+  danger(Color(0xFF5A1B12), Color(0xFFFFD9D2));
 
   const AppTagColor(this.background, this.text);
   final Color background;

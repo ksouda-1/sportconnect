@@ -42,7 +42,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     final session = context.watch<Session>();
-    return PageBody(maxWidth: 640, children: [
+    return PageBody(maxWidth: 760, children: [
       PageTitle(
         context.t('notifications'),
         trailing: session.unreadCount == 0
@@ -74,7 +74,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           'player_left' => Icons.person_remove_outlined,
                           _ => Icons.event_busy_outlined,
                         },
-                        color: n.type == 'player_joined' ? AppColors.turf : AppColors.inkSoft,
+                        color: n.type == 'player_joined' ? AppColors.ink : AppColors.inkSoft,
                       ),
                       title: Text(
                         context.t(
@@ -83,10 +83,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         ),
                         style: TextStyle(fontWeight: n.isRead ? FontWeight.w400 : FontWeight.w700),
                       ),
-                      subtitle: Text('${n.venueName} · ${context.day(n.matchStart)}, ${context.time(n.matchStart)}'),
+                      subtitle: Text('${n.venueName}, ${context.day(n.matchStart)}, ${context.time(n.matchStart)}'),
                       trailing: n.isRead
                           ? null
-                          : Icon(Icons.circle, size: 10, color: AppColors.turf, semanticLabel: context.t('unread')),
+                          : Icon(Icons.circle, size: 12, color: AppColors.bib, semanticLabel: context.t('unread')),
                     ),
                   ],
                 ]),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/models.dart';
 import '../l10n/strings.dart';
 import '../state/session.dart';
+import '../theme.dart';
 import '../util/format.dart';
 import 'common.dart';
 
@@ -54,14 +55,14 @@ class _CreateMatchDialogState extends State<CreateMatchDialog> {
         width: 440,
         child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(widget.venue.name, style: Theme.of(context).textTheme.titleMedium),
-            Text('${context.day(slot.start)}, ${context.timeRange(slot.start, slot.end)} · ${context.lira(slot.price)}'),
+            Text(widget.venue.name, style: display(28)),
+            const SizedBox(height: 4),
+            Text('${context.day(slot.start)}, ${context.timeRange(slot.start, slot.end)}, ${context.lira(slot.price)}'),
             const SizedBox(height: 20),
-            SegmentedButton<String>(
-              segments: [for (final f in widget.venue.formats) ButtonSegment(value: f, label: Text(f))],
-              selected: {_format},
-              onSelectionChanged: (s) => setState(() => _format = s.first),
-            ),
+            Wrap(spacing: 6, children: [
+              for (final f in widget.venue.formats)
+                PickChip(f, selected: f == _format, onTap: () => setState(() => _format = f)),
+            ]),
             const SizedBox(height: 8),
             Text(context.t('create_capacity', {'min': min, 'max': max})),
             const SizedBox(height: 20),

@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const db = require('./db');
+const { PHOTO_DIR } = require('./services/venuePhotos');
 const { errorHandler, notFound } = require('./errors');
 
 const app = express();
@@ -26,6 +27,7 @@ api.use('/matches', require('./routes/matches'));
 api.use('/verification', require('./routes/verification'));
 api.use('/notifications', require('./routes/notifications'));
 app.use('/api/v1', api);
+app.use('/venue-photos', express.static(PHOTO_DIR, { maxAge: '1d' }));
 
 app.use((req, res, next) => next(notFound('Route')));
 app.use(errorHandler);

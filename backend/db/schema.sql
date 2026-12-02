@@ -60,6 +60,10 @@ CREATE TABLE venues (
     base_price_per_hour NUMERIC(10, 2) NOT NULL CHECK (base_price_per_hour > 0),
     open_hour SMALLINT NOT NULL CHECK (open_hour BETWEEN 0 AND 23),   -- local Istanbul time
     close_hour SMALLINT NOT NULL CHECK (close_hour BETWEEN 1 AND 24),
+    phone VARCHAR(30),
+    is_estimate BOOLEAN NOT NULL DEFAULT FALSE,   -- price and formats are our guess, not published by the venue
+    photo VARCHAR(100),                           -- file name in backend/venue-photos (not in git)
+    photo_credit VARCHAR(150),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT valid_opening_hours CHECK (close_hour > open_hour)
 );
