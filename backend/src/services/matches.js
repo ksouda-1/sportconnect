@@ -21,7 +21,7 @@ const MATCH_SELECT = `
          v.photo, v.photo_credit,
          h.full_name AS host_name,
          (SELECT count(*)::int FROM match_participants p
-           WHERE p.match_id = m.id AND p.status = 'confirmed') AS player_count
+           WHERE p.match_id = m.id AND p.status <> 'left') AS player_count
   FROM matches m
   JOIN venue_time_slots s ON s.id = m.venue_slot_id
   JOIN venues v ON v.id = s.venue_id
@@ -77,12 +77,27 @@ async function getMatch(matchId, client = db) {
     `SELECT u.id, u.full_name, u.position, u.skill_level, p.joined_at,
             (u.id = $2) AS is_host
      FROM match_participants p JOIN users u ON u.id = p.user_id
-     WHERE p.match_id = $1 AND p.status = 'confirmed'
+     WHERE p.match_id = $1 AND p.status <> 'left'
      ORDER BY is_host DESC, p.joined_at`,
     [matchId, rows[0].host_id]
   );
   match.players = roster.rows;
   return match;
+}
+
+/** Lock and load the match row with its slot times. */
+async function lockMatch(client, matchId) {
+  const row = (await client.query(
+    `SELECT m.id, m.host_id, m.status, m.max_players, m.is_campus_only, m.university_id,
+            s.id AS slot_id, s.start_time, s.end_time, v.name AS venue_name
+     FROM matches m
+     JOIN venue_time_slots s ON s.id = m.venue_slot_id
+     JOIN venues v ON v.id = s.venue_id
+     WHERE m.id = $1 FOR UPDATE OF m`,
+    [matchId]
+  )).rows[0];
+  if (!row) throw notFound('Match');
+  return row;
 }
 
 /**
@@ -106,4 +121,4 @@ async function findOverlappingMatch(client, userId, start, end, excludeMatchId =
   return rows[0] || null;
 }
 
-module.exports = { FORMATS, LATE_LEAVE_HOURS, LATE_CANCEL_HOURS, MATCH_SELECT, shapeMatch, getMatch, findOverlappingMatch };
+module.exports = { FORMATS, LATE_LEAVE_HOURS, LATE_CANCEL_HOURS, MATCH_SELECT, shapeMatch, getMatch, lockMatch, findOverlappingMatch };

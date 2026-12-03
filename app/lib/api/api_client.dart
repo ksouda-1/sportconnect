@@ -107,6 +107,15 @@ class ApiClient {
   Future<Match> leaveMatch(String id) async => _match(await _send('POST', '/matches/$id/leave'));
   Future<Match> cancelMatch(String id) async => _match(await _send('POST', '/matches/$id/cancel'));
 
+  Future<MatchRatings> ratings(String matchId) async =>
+      MatchRatings.fromJson((await _send('GET', '/matches/$matchId/ratings'))['ratings']);
+
+  /// Rate a match, with the ids of the players to honor and of those who didn't come.
+  Future<void> rate(String matchId,
+          {required int score, required Iterable<String> honors, required Iterable<String> noShows}) =>
+      _send('PUT', '/matches/$matchId/ratings',
+          body: {'match_score': score, 'honors': [...honors], 'no_shows': [...noShows]});
+
   // ---- Notifications ----
   Future<(List<AppNotification>, int)> notifications() async {
     final json = await _send('GET', '/notifications');

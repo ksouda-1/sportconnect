@@ -36,7 +36,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       }
     }
     if (!mounted) return;
-    if (n.matchId != null) context.go('/matches/${n.matchId}');
+    if (n.matchId != null) context.go('/matches/${n.matchId}${n.type.startsWith('ratings_') ? '/rate' : ''}');
   }
 
   @override
@@ -72,9 +72,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         switch (n.type) {
                           'player_joined' => Icons.person_add_alt,
                           'player_left' => Icons.person_remove_outlined,
+                          'ratings_open' || 'ratings_revealed' => Icons.star_outline_rounded,
                           _ => Icons.event_busy_outlined,
                         },
-                        color: n.type == 'player_joined' ? AppColors.ink : AppColors.inkSoft,
+                        color: n.type == 'player_joined' || n.type == 'ratings_open' ? AppColors.ink : AppColors.inkSoft,
                       ),
                       title: Text(
                         context.t(

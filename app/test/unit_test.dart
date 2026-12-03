@@ -71,6 +71,17 @@ void main() {
       expect(match({'has_started': true}).actionFor(user(id: 'h1')), MatchAction.started);
     });
 
+    test('players of a finished match can rate for 24 hours', () {
+      final fake = FakeBackend()
+        ..joined = true
+        ..played = true;
+      expect(Match.fromJson(fake.match()).actionFor(user()), MatchAction.rate);
+      expect(Match.fromJson(fake.match()).actionFor(user(id: 'x')), MatchAction.completed);
+      expect(Match.fromJson(fake.match()).actionFor(null), MatchAction.completed);
+      fake.revealed = true;
+      expect(Match.fromJson(fake.match()).actionFor(user()), MatchAction.seeRatings);
+    });
+
     test('campus-only matches', () {
       expect(campusMatch.actionFor(user()), MatchAction.verifyFirst);
       expect(campusMatch.actionFor(user(campus: {'university_id': 'uni2', 'university_name': 'İTÜ'})),

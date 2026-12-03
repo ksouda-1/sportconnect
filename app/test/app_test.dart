@@ -88,6 +88,85 @@ void main() {
     expect(find.text('2 of 16'), findsOneWidget);
   });
 
+  testWidgets('after a match, a pop-up asks to rate it and honor players', (tester) async {
+    final fake = FakeBackend()
+      ..joined = true
+      ..played = true
+      ..invited = true;
+    await open(tester, fake, '/matches', loggedIn: true);
+    expect(find.text('Congrats, game done!'), findsOneWidget);
+    expect(find.text('Honor someone?'), findsNothing); // the match comes first
+
+    await tester.tap(find.bySemanticsLabel('4 of 5 stars'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('small boost'), findsOneWidget);
+    await tester.tap(find.byTooltip("Didn't come").first);
+    await tester.tap(find.text('Honor').first); // honored after all
+    await tester.tap(find.byTooltip("Didn't come").last);
+    await tester.pumpAndSettle();
+    await tap(tester, 'Save');
+    expect(find.text('Congrats, game done!'), findsNothing);
+    expect(find.text('Thanks, saved!'), findsOneWidget);
+    expect(fake.given, {'match_score': 4, 'honors': ['h1'], 'no_shows': ['p3']});
+  });
+
+  testWidgets('"Not now" closes the pop-up for good; the match can still be rated', (tester) async {
+    final fake = FakeBackend()
+      ..joined = true
+      ..played = true
+      ..invited = true;
+    await open(tester, fake, '/my', loggedIn: true);
+    await tap(tester, 'Not now');
+    expect(fake.invited, isFalse);
+    expect(find.text('Congrats, game done!'), findsNothing);
+
+    await tap(tester, 'Past');
+    expect(find.text('Rate the match'), findsOneWidget);
+    await tap(tester, 'Beşiktaş Sahil Spor Tesisleri');
+    await tap(tester, 'Rate the match');
+    await tester.tap(find.bySemanticsLabel('2 of 5 stars'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("doesn't lower anyone's score"), findsOneWidget);
+    await tap(tester, 'Save');
+    expect(fake.given, {'match_score': 2, 'honors': [], 'no_shows': []});
+  });
+
+  testWidgets('no pop-up when the match was already rated', (tester) async {
+    final fake = FakeBackend()
+      ..joined = true
+      ..played = true
+      ..invited = true
+      ..given = {'match_score': 5, 'honors': [], 'no_shows': []};
+    await open(tester, fake, '/matches', loggedIn: true);
+    expect(find.text('Congrats, game done!'), findsNothing);
+    expect(fake.invited, isFalse);
+  });
+
+  testWidgets('after the reveal, the results are shown', (tester) async {
+    final fake = FakeBackend()
+      ..joined = true
+      ..played = true
+      ..revealed = true
+      ..given = {'match_score': 5, 'honors': ['h1'], 'no_shows': []};
+    await open(tester, fake, '/matches/m1', loggedIn: true);
+    await tap(tester, 'See ratings');
+    expect(find.text('players honored you'), findsOneWidget);
+    expect(find.text('4.5'), findsOneWidget);
+    expect(find.text('Abdurrahman Büyükkahramanoğlu'), findsOneWidget); // didn't come
+    expect(find.text('Honored: Ali Yılmaz'), findsOneWidget);
+    expect(find.text('Save'), findsNothing);
+  });
+
+  testWidgets('a profile shows the reliability score and missed matches', (tester) async {
+    await open(tester, FakeBackend(), '/players/h1', loggedIn: true);
+    expect(find.text('4.3'), findsOneWidget);
+    expect(find.text('Missed 1 match'), findsOneWidget);
+    expect(find.text('Honored 12 times'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, FakeBackend(), '/profile', loggedIn: true);
+    expect(find.text('New member: everyone starts at 4.0'), findsOneWidget);
+  });
+
   testWidgets('the filters on the home page ask the server', (tester) async {
     final fake = FakeBackend();
     await open(tester, fake, '/matches');
@@ -182,6 +261,29 @@ void main() {
           expect(tester.takeException(), isNull, reason: path);
           await tester.pumpWidget(const SizedBox());
         }
+        for (final revealed in [false, true]) {
+          for (final path in ['/matches/m1', '/matches/m1/rate', '/my']) {
+            final fake = FakeBackend()
+              ..joined = true
+              ..played = true
+              ..revealed = revealed
+              ..given = {'match_score': 4, 'honors': ['h1'], 'no_shows': ['p3']};
+            await open(tester, fake, path, loggedIn: true, language: language, size: size);
+            expect(tester.takeException(), isNull, reason: path);
+            await tester.pumpWidget(const SizedBox());
+          }
+        }
+        final done = FakeBackend()
+          ..joined = true
+          ..played = true
+          ..invited = true;
+        await open(tester, done, '/matches', loggedIn: true, language: language, size: size);
+        await tester.tap(find.bySemanticsLabel(language == 'en' ? '5 of 5 stars' : '5 üzerinden 5 yıldız'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip(language == 'en' ? "Didn't come" : 'Gelmedi').last);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'pop-up');
+        await tester.pumpWidget(const SizedBox());
         for (final path in ['/matches', '/login', '/register']) {
           await open(tester, FakeBackend(), path, language: language, size: size);
           expect(tester.takeException(), isNull, reason: path);

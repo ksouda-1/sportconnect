@@ -1,7 +1,7 @@
 /**
  * Create in-app notifications. Pass the transaction client so the notification
  * is saved only if the action that caused it succeeds.
- * Types: player_joined, player_left (to the host), match_cancelled (to participants).
+ * Types: player_joined, player_left (to the host); match_cancelled, ratings_open, ratings_revealed (to participants).
  * The payload carries what the app needs to build a translated message.
  */
 async function notify(client, userIds, type, payload) {

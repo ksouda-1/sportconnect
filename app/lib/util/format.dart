@@ -64,6 +64,9 @@ extension FormatContext on BuildContext {
   /// December 2026
   String monthYear(DateTime t) => DateFormat('MMMM y', _lang).format(istanbul(t));
 
+  /// 4.5 (English) or 4,5 (Turkish)
+  String decimal(num n) => NumberFormat('0.0', _lang).format(n);
+
   /// ₺1,400 (English) or ₺1.400 (Turkish)
   String lira(num amount) => '₺${NumberFormat.decimalPattern(_lang).format(amount.round())}';
 

@@ -26,6 +26,7 @@ class Profile {
         skillLevel = j['skill_level'],
         campus = Campus.fromJson(j['campus']),
         memberSince = DateTime.parse(j['member_since']),
+        reliability = Reliability.fromJson(j['reliability']),
         email = j['email'],
         eduEmail = j['edu_email'];
 
@@ -36,8 +37,69 @@ class Profile {
   final String? skillLevel;
   final Campus? campus;
   final DateTime memberSince;
+  final Reliability reliability;
   final String? email;
   final String? eduEmail;
+}
+
+/// How much others can count on a player. Worked out by backend/src/services/ratings.js.
+class Reliability {
+  Reliability.fromJson(Json j)
+      : score = j['score'],
+        isNew = j['is_new'],
+        ratedMatches = j['rated_matches'],
+        noShows = j['no_shows'],
+        honors = j['honors'];
+
+  /// 1.0 to 5.0; everyone starts at 4.0
+  final num score;
+
+  /// Too few rated matches to say much.
+  final bool isNew;
+  final int ratedMatches;
+  final int noShows;
+  final int honors;
+}
+
+/// The ratings of a match, as far as the logged-in player can see them.
+class MatchRatings {
+  MatchRatings.fromJson(Json j)
+      : isOpen = j['status'] == 'open',
+        closesAt = DateTime.parse(j['closes_at']),
+        players = (j['players'] as List).cast<String>(),
+        matchScore = j['given']['match_score'],
+        honors = (j['given']['honors'] as List).cast<String>(),
+        noShows = (j['given']['no_shows'] as List).cast<String>(),
+        results = j['results'] == null ? null : RatingResults.fromJson(j['results']);
+
+  final bool isOpen;
+  final DateTime closesAt;
+
+  /// The ids of the players this player can honor.
+  final List<String> players;
+
+  /// What this player gave: stars for the match, and ids of honored and absent players.
+  final int? matchScore;
+  final List<String> honors;
+  final List<String> noShows;
+
+  /// Null until everything is revealed.
+  final RatingResults? results;
+}
+
+class RatingResults {
+  RatingResults.fromJson(Json j)
+      : matchRaters = j['match_raters'],
+        matchAverage = j['match_average'],
+        honors = j['honors'],
+        noShows = (j['no_shows'] as List).cast<String>();
+
+  final int matchRaters;
+  final num matchAverage;
+
+  /// How many players honored the logged-in player.
+  final int honors;
+  final List<String> noShows;
 }
 
 class Venue {
@@ -144,6 +206,7 @@ class Match {
         isEstimate = j['venue']['is_estimate'] ?? false,
         photoUrl = j['venue']['photo_url'],
         photoCredit = j['venue']['photo_credit'],
+        toRate = j['to_rate'] ?? false,
         players = [for (final p in (j['players'] as List? ?? [])) RosterPlayer.fromJson(p)];
 
   final String id;
@@ -177,6 +240,9 @@ class Match {
   /// The venue doesn't publish its price; this one is our guess.
   final bool isEstimate;
 
+  /// It was played and can still be rated. Only filled in by the list of one's own matches.
+  final bool toRate;
+
   /// Only filled in by the match details call.
   final List<RosterPlayer> players;
 
@@ -188,7 +254,11 @@ class Match {
   /// What the given user can do with this match. The server checks all of this again.
   MatchAction actionFor(Profile? user) {
     if (status == 'cancelled') return MatchAction.cancelled;
-    if (status == 'completed') return MatchAction.completed;
+    if (status == 'completed') {
+      if (user == null || !players.any((p) => p.id == user.id)) return MatchAction.completed;
+      // Players have 24 hours to rate it
+      return DateTime.now().isBefore(end.add(const Duration(hours: 24))) ? MatchAction.rate : MatchAction.seeRatings;
+    }
     if (hasStarted) return MatchAction.started;
     if (user != null && user.id == hostId) return MatchAction.cancel;
     if (user != null && players.any((p) => p.id == user.id)) return MatchAction.leave;
@@ -200,7 +270,7 @@ class Match {
   }
 }
 
-enum MatchAction { join, leave, cancel, logIn, verifyFirst, otherCampus, full, started, completed, cancelled }
+enum MatchAction { join, leave, cancel, logIn, verifyFirst, otherCampus, full, started, completed, cancelled, rate, seeRatings }
 
 class MatchFilters {
   const MatchFilters({this.district, this.format, this.date, this.hasSpace = false, this.campusOnly = false});
@@ -238,7 +308,7 @@ class AppNotification {
 
   final String id;
 
-  /// player_joined, player_left or match_cancelled
+  /// player_joined, player_left, match_cancelled, ratings_open or ratings_revealed
   final String type;
   final String? matchId;
   final String venueName;

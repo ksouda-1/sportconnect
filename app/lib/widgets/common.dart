@@ -447,7 +447,8 @@ class Tag extends StatelessWidget {
 
 enum AppTagColor {
   neutral(AppColors.line, AppColors.ink),
-  danger(Color(0xFF5A1B12), Color(0xFFFFD9D2));
+  danger(Color(0xFF5A1B12), Color(0xFFFFD9D2)),
+  action(AppColors.bib, AppColors.onBib);
 
   const AppTagColor(this.background, this.text);
   final Color background;
