@@ -28,7 +28,7 @@ CREATE TABLE users (
     edu_email VARCHAR(255) UNIQUE,
     university_id UUID REFERENCES universities(id),
     is_edu_verified BOOLEAN NOT NULL DEFAULT FALSE,
-    reliability_score NUMERIC(3, 2) DEFAULT 4.00 CHECK (reliability_score >= 1.00 AND reliability_score <= 5.00), -- used from Project II
+    reliability_score NUMERIC(3, 2) DEFAULT 4.00 CHECK (reliability_score >= 1.00 AND reliability_score <= 5.00), -- see src/services/ratings.js
     privacy_accepted_at TIMESTAMP WITH TIME ZONE NOT NULL,       -- KVKK notice acceptance
     failed_login_count INT NOT NULL DEFAULT 0,
     last_failed_login_at TIMESTAMP WITH TIME ZONE,
@@ -104,7 +104,7 @@ CREATE TABLE matches (
     description VARCHAR(500),
     is_campus_only BOOLEAN NOT NULL DEFAULT FALSE,
     university_id UUID REFERENCES universities(id),            -- set when campus-only: host's university
-    -- 'completed' is derived when reading (end time has passed), so no background job is needed
+    -- 'completed' is derived when reading (end time has passed); the rating job also stores it
     status VARCHAR(20) NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'full', 'completed', 'cancelled')),
     cancelled_at TIMESTAMP WITH TIME ZONE,
     cancelled_late BOOLEAN,                                    -- cancelled less than 6 hours before kickoff
@@ -130,18 +130,22 @@ CREATE TABLE match_participants (
 
 CREATE INDEX idx_participants_user ON match_participants (user_id) WHERE status = 'confirmed';
 
--- 8. Ratings (used from Project II)
+-- 8. Ratings: players rate each other within 24 hours after a match
 CREATE TABLE ratings (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     match_id UUID NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
     rater_id UUID REFERENCES users(id) ON DELETE SET NULL,
     ratee_id UUID REFERENCES users(id) ON DELETE SET NULL,
-    score INT NOT NULL CHECK (score >= 1 AND score <= 5),
+    score INT CHECK (score >= 1 AND score <= 5),               -- empty when the player didn't come
     feedback_tag VARCHAR(50) CHECK (feedback_tag IN ('on_time', 'good_sportsmanship', 'no_show', 'rough_play')),
     is_revealed BOOLEAN DEFAULT FALSE,
+    is_counted BOOLEAN NOT NULL DEFAULT FALSE,                 -- set at the reveal: the stars count for the score
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT unique_match_rater_ratee UNIQUE (match_id, rater_id, ratee_id)
+    CONSTRAINT unique_match_rater_ratee UNIQUE (match_id, rater_id, ratee_id),
+    CONSTRAINT no_show_has_no_score CHECK ((score IS NULL) = (feedback_tag IS NOT DISTINCT FROM 'no_show'))
 );
+
+CREATE INDEX idx_ratings_ratee ON ratings (ratee_id);
 
 -- 9. Transactions (simulated payments; used from Project II)
 CREATE TABLE transactions (
@@ -157,7 +161,7 @@ CREATE TABLE transactions (
 CREATE TABLE notifications (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    type VARCHAR(40) NOT NULL CHECK (type IN ('player_joined', 'player_left', 'match_cancelled')),
+    type VARCHAR(40) NOT NULL CHECK (type IN ('player_joined', 'player_left', 'match_cancelled', 'ratings_open', 'ratings_revealed')),
     payload JSONB NOT NULL DEFAULT '{}',
     read_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP

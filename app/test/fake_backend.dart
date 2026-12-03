@@ -13,22 +13,30 @@ class FakeBackend {
   /// Forced answers: 'POST /matches/m1/join' → (status, body).
   final overrides = <String, (int, Object)>{};
 
-  final start = DateTime.now().toUtc().add(const Duration(days: 2));
+  DateTime get start => _now.add(played ? Duration(hours: revealed ? -30 : -3) : const Duration(days: 2));
+  final _now = DateTime.now().toUtc();
   bool joined = false;
+
+  /// The match was played: open for ratings, or (revealed) with its results.
+  bool played = false;
+  bool revealed = false;
+  var given = <Map<String, dynamic>>[];
   Map<String, dynamic>? campus;
 
   Map<String, dynamic> get me => {
         'id': 'u1', 'full_name': 'Can Öztürk', 'email': 'can@example.com', 'district': 'Şişli',
         'position': 'defender', 'skill_level': 'advanced', 'campus': campus, 'edu_email': null,
         'member_since': '2026-10-01T10:00:00.000Z',
+        'reliability': {'score': 4, 'is_new': true, 'rated_matches': 0, 'no_shows': 0},
       };
 
   Map<String, dynamic> match({String status = 'open', bool campusOnly = false}) => {
-        'id': 'm1', 'format': '7v7', 'status': status, 'has_started': false,
+        'id': 'm1', 'format': '7v7', 'status': played ? 'completed' : status, 'has_started': played,
         'start_time': start.toIso8601String(), 'end_time': start.add(const Duration(hours: 1)).toIso8601String(),
         'skill_level': 'intermediate', 'description': 'Bring a dark shirt.', 'is_campus_only': campusOnly,
         'campus': campusOnly ? {'university_id': 'uni1', 'university_name': 'Altınbaş Üniversitesi'} : null,
         'player_count': joined ? 2 : 1, 'min_players': 12, 'max_players': 16, 'spots_left': joined ? 14 : 15,
+        'to_rate': played && !revealed,
         'price': 1400, 'price_per_player': joined ? 700 : 1400,
         'host': {'id': 'h1', 'full_name': 'Ali Yılmaz'},
         'venue': {
@@ -37,6 +45,7 @@ class FakeBackend {
         },
         'players': [
           {'id': 'h1', 'full_name': 'Ali Yılmaz', 'position': 'goalkeeper', 'skill_level': null, 'is_host': true},
+          if (played) {'id': 'p3', 'full_name': 'Abdurrahman Büyükkahramanoğlu', 'position': null, 'skill_level': null, 'is_host': false},
           if (joined) {'id': 'u1', 'full_name': 'Can Öztürk', 'position': null, 'skill_level': null, 'is_host': false},
         ],
       };
@@ -55,6 +64,7 @@ class FakeBackend {
     if (forced != null) return _json(forced.$1, forced.$2);
     if (call == 'POST /matches/m1/join') joined = true;
     if (call == 'POST /matches/m1/leave') joined = false;
+    if (call == 'PUT /matches/m1/ratings') given = [...(jsonDecode(request.body)['ratings'] as List).cast()];
     return switch (call) {
       'POST /auth/login' => _json(200, {'token': 'tok', 'user': me}),
       'POST /auth/register' => _json(201, {'token': 'tok', 'user': me}),
@@ -62,6 +72,16 @@ class FakeBackend {
       'GET /matches' => _json(200, {'matches': [match()]}),
       'GET /me/matches' => _json(200, {'matches': [if (joined) match()]}),
       'GET /matches/m1' || 'POST /matches/m1/join' || 'POST /matches/m1/leave' => _json(200, {'match': match()}),
+      'GET /matches/m1/ratings' || 'PUT /matches/m1/ratings' => _json(200, {
+          'ratings': {
+            'status': revealed ? 'revealed' : 'open',
+            'closes_at': start.add(const Duration(hours: 25)).toIso8601String(),
+            'players': ['h1', 'p3'],
+            'given': given,
+            'received': revealed ? {'count': 2, 'average': 4.5, 'tags': {'on_time': 1, 'good_sportsmanship': 1}} : null,
+            'no_shows': revealed ? ['p3'] : [],
+          },
+        }),
       'POST /matches' => _json(201, {'match': match()}),
       'GET /venues' => _json(200, {'venues': [venue]}),
       'GET /venues/v1' => _json(200, {'venue': venue}),
@@ -77,6 +97,7 @@ class FakeBackend {
           'user': {
             'id': 'h1', 'full_name': 'Ali Yılmaz', 'district': null, 'position': 'goalkeeper', 'skill_level': null,
             'campus': null, 'member_since': '2026-10-01T10:00:00.000Z',
+            'reliability': {'score': 4.3, 'is_new': false, 'rated_matches': 5, 'no_shows': 1},
           },
         }),
       'GET /notifications' => _json(200, {
@@ -87,6 +108,10 @@ class FakeBackend {
                 'match_id': 'm1', 'venue_name': 'Beşiktaş Sahil Spor Tesisleri', 'late': true,
                 'start_time': start.toIso8601String(), 'player_name': 'Ayşe Demir',
               },
+            },
+            {
+              'id': 'n2', 'type': 'ratings_open', 'read_at': start.toIso8601String(), 'created_at': start.toIso8601String(),
+              'payload': {'match_id': 'm1', 'venue_name': 'Göztepe Spor Tesisleri', 'start_time': start.toIso8601String()},
             },
           ],
           'unread_count': 1,

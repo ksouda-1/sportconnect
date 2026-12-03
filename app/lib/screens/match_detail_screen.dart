@@ -119,7 +119,8 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
       MatchAction.otherCampus => context.t('why_other_campus', campus),
       MatchAction.full => context.t('why_full'),
       MatchAction.started => context.t('why_started'),
-      MatchAction.completed => context.t('why_completed'),
+      MatchAction.completed || MatchAction.seeRatings => context.t('why_completed'),
+      MatchAction.rate => context.t('why_rate'),
       MatchAction.cancelled => context.t('why_cancelled'),
       _ => [
           if (isIn) context.t('youre_in'),
@@ -172,6 +173,14 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
           ),
         MatchAction.verifyFirst =>
           FilledButton(onPressed: () => context.go('/profile'), child: Text(context.t('verify_to_join'))),
+        MatchAction.rate => FilledButton(
+            onPressed: () => context.go('/matches/${match.id}/rate'),
+            child: Text(context.t('rate_title')),
+          ),
+        MatchAction.seeRatings => OutlinedButton(
+            onPressed: () => context.go('/matches/${match.id}/rate'),
+            child: Text(context.t('see_ratings')),
+          ),
         _ => null,
       };
 

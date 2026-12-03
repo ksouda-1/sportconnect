@@ -59,7 +59,42 @@ class ProfileSummary extends StatelessWidget {
         Tag(context.t('campus_verified', {'name': profile.campus!.name}), icon: Icons.school_outlined),
       ],
       const SizedBox(height: 20),
+      _Score(profile.reliability),
+      const SizedBox(height: 20),
       for (final e in details.entries) Fact(context.t(e.key), [Text(e.value ?? context.t('not_set'))]),
+    ]);
+  }
+}
+
+/// The reliability score, how much it is based on, and no-shows.
+class _Score extends StatelessWidget {
+  const _Score(this.reliability);
+  final Reliability reliability;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = reliability;
+    return Row(spacing: 16, children: [
+      Text(context.decimal(r.score), style: display(72, color: r.isNew ? AppColors.inkSoft : AppColors.ink)),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(context.t('reliability'), style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(
+            r.isNew
+                ? context.t('reliability_new')
+                : context.t('reliability_based_on', {'n': r.ratedMatches}),
+            style: const TextStyle(color: AppColors.inkSoft),
+          ),
+          if (r.noShows > 0) ...[
+            const SizedBox(height: 6),
+            Tag(
+              context.t(r.noShows == 1 ? 'one_no_show' : 'n_no_shows', {'n': r.noShows}),
+              color: AppTagColor.danger,
+              icon: Icons.flag_outlined,
+            ),
+          ],
+        ]),
+      ),
     ]);
   }
 }

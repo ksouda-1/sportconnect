@@ -5,9 +5,10 @@ const { unauthorized, validation } = require('../errors');
 const { optionalText, optionalEnum, throwIfAny, POSITIONS, SKILL_LEVELS } = require('../validation');
 const { requireAuth } = require('../middleware/auth');
 const { getProfile } = require('../services/profiles');
-const { MATCH_SELECT, shapeMatch } = require('../services/matches');
+const { MATCH_SELECT, shapeMatch, lockMatch } = require('../services/matches');
+const { matchesToRate } = require('../services/ratings');
 const { notify } = require('../services/notifications');
-const { lockMatch, cancelMatch } = require('./matches');
+const { cancelMatch } = require('./matches');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -44,28 +45,29 @@ router.patch('/', async (req, res) => {
   res.json({ user: await getProfile(req.user.id) });
 });
 
-// GET /api/v1/me/matches?scope=upcoming|past — matches I'm playing in (or hosted)
+// GET /api/v1/me/matches?scope=upcoming|past — matches I'm playing in (or hosted); to_rate: I can still rate players
 router.get('/matches', async (req, res) => {
   const past = req.query.scope === 'past';
   const { rows } = await db.query(
     `${MATCH_SELECT}
      WHERE EXISTS (SELECT 1 FROM match_participants p
-                   WHERE p.match_id = m.id AND p.user_id = $1 AND p.status = 'confirmed')
+                   WHERE p.match_id = m.id AND p.user_id = $1 AND p.status <> 'left')
        AND ${past ? `(s.end_time <= now() OR m.status = 'cancelled')` : `s.end_time > now() AND m.status <> 'cancelled'`}
      ORDER BY s.start_time ${past ? 'DESC' : 'ASC'} LIMIT 100`,
     [req.user.id]
   );
-  res.json({ matches: rows.map((r) => shapeMatch(r)) });
+  const toRate = past ? await matchesToRate(req.user.id) : new Set();
+  res.json({ matches: rows.map((r) => ({ ...shapeMatch(r), to_rate: toRate.has(r.id) })) });
 });
 
 // GET /api/v1/me/export — KVKK: all personal data as a downloadable JSON file
 router.get('/export', async (req, res) => {
   const id = req.user.id;
-  const [user, matches, verifications, notifications] = await Promise.all([
+  const [user, matches, verifications, notifications, given, received] = await Promise.all([
     db.query(
       `SELECT u.id, u.email, u.full_name, u.role, u.status, u.district, u.position, u.skill_level,
               u.edu_email, u.is_edu_verified, un.name AS university_name,
-              u.privacy_accepted_at, u.created_at
+              u.reliability_score, u.privacy_accepted_at, u.created_at
        FROM users u LEFT JOIN universities un ON un.id = u.university_id WHERE u.id = $1`,
       [id]
     ),
@@ -86,6 +88,9 @@ router.get('/export', async (req, res) => {
       [id]
     ),
     db.query('SELECT type, payload, read_at, created_at FROM notifications WHERE user_id = $1 ORDER BY created_at', [id]),
+    db.query('SELECT match_id, ratee_id AS player_id, score, feedback_tag, created_at FROM ratings WHERE rater_id = $1 ORDER BY created_at', [id]),
+    // Without the names of the raters, and not before everyone can see them
+    db.query('SELECT match_id, score, feedback_tag, is_counted FROM ratings WHERE ratee_id = $1 AND is_revealed ORDER BY match_id, score', [id]),
   ]);
 
   res.attachment('sportconnect-my-data.json').json({
@@ -94,6 +99,8 @@ router.get('/export', async (req, res) => {
     matches: matches.rows,
     verification_requests: verifications.rows,
     notifications: notifications.rows,
+    ratings_given: given.rows,
+    ratings_received: received.rows,
   });
 });
 
@@ -137,6 +144,8 @@ router.delete('/', async (req, res) => {
 
     await client.query('DELETE FROM user_verifications WHERE user_id = $1', [user.id]);
     await client.query('DELETE FROM notifications WHERE user_id = $1', [user.id]);
+    // What others said about this user goes; the ratings they gave stay, without a name
+    await client.query('DELETE FROM ratings WHERE ratee_id = $1', [user.id]);
     // Other players' notifications mention this user by name ("... joined your match")
     await client.query(
       `UPDATE notifications SET payload = jsonb_set(payload, '{player_name}', '"Deleted player"')
@@ -146,7 +155,7 @@ router.delete('/', async (req, res) => {
     await client.query(
       `UPDATE users SET email = 'deleted+' || id || '@deleted.invalid', full_name = 'Deleted player',
               password_hash = '!', district = NULL, position = NULL, skill_level = NULL,
-              edu_email = NULL, is_edu_verified = FALSE, university_id = NULL,
+              edu_email = NULL, is_edu_verified = FALSE, university_id = NULL, reliability_score = 4,
               status = 'deleted', deleted_at = now()
        WHERE id = $1`,
       [user.id]

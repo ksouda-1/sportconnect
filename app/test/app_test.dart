@@ -88,6 +88,56 @@ void main() {
     expect(find.text('2 of 16'), findsOneWidget);
   });
 
+  testWidgets('after a match, players rate each other', (tester) async {
+    final fake = FakeBackend()
+      ..joined = true
+      ..played = true;
+    await open(tester, fake, '/my', loggedIn: true);
+    await tap(tester, 'Past');
+    expect(find.text('Rate the players'), findsOneWidget);
+    await tap(tester, 'Beşiktaş Sahil Spor Tesisleri');
+    await tap(tester, 'Rate the players');
+    expect(find.text('0 of 2 rated'), findsOneWidget);
+    expect(find.text('On time'), findsNothing); // tags come after the stars
+
+    await tester.tap(find.bySemanticsLabel('4 of 5 stars').first);
+    await tester.pumpAndSettle();
+    await tap(tester, 'On time');
+    await tester.tap(find.text("Didn't come").last);
+    await tester.pumpAndSettle();
+    expect(find.text('2 of 2 rated'), findsOneWidget);
+    await tap(tester, 'Save ratings');
+    expect(find.text('Ratings saved'), findsOneWidget);
+    expect(fake.given, [
+      {'player_id': 'h1', 'score': 4, 'tag': 'on_time'},
+      {'player_id': 'p3', 'score': null, 'tag': 'no_show'},
+    ]);
+    expect(find.text('2 of 2 rated'), findsOneWidget);
+  });
+
+  testWidgets('after the reveal, the results are shown', (tester) async {
+    final fake = FakeBackend()
+      ..joined = true
+      ..played = true
+      ..revealed = true
+      ..given = [{'player_id': 'h1', 'score': 4, 'tag': 'on_time'}];
+    await open(tester, fake, '/matches/m1', loggedIn: true);
+    await tap(tester, 'See ratings');
+    expect(find.text('4.5'), findsOneWidget);
+    expect(find.text('out of 5, from 2 players'), findsOneWidget);
+    expect(find.text('Abdurrahman Büyükkahramanoğlu'), findsOneWidget); // didn't come
+    expect(find.text('Save ratings'), findsNothing);
+  });
+
+  testWidgets('a profile shows the reliability score and missed matches', (tester) async {
+    await open(tester, FakeBackend(), '/players/h1', loggedIn: true);
+    expect(find.text('4.3'), findsOneWidget);
+    expect(find.text('Missed 1 match'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, FakeBackend(), '/profile', loggedIn: true);
+    expect(find.text('New member: everyone starts at 4.0'), findsOneWidget);
+  });
+
   testWidgets('the filters on the home page ask the server', (tester) async {
     final fake = FakeBackend();
     await open(tester, fake, '/matches');
@@ -181,6 +231,18 @@ void main() {
           await open(tester, FakeBackend()..joined = true, path, loggedIn: true, language: language, size: size);
           expect(tester.takeException(), isNull, reason: path);
           await tester.pumpWidget(const SizedBox());
+        }
+        for (final revealed in [false, true]) {
+          for (final path in ['/matches/m1', '/matches/m1/rate', '/my']) {
+            final fake = FakeBackend()
+              ..joined = true
+              ..played = true
+              ..revealed = revealed
+              ..given = [{'player_id': 'h1', 'score': 4, 'tag': 'on_time'}, {'player_id': 'p3', 'score': null, 'tag': 'no_show'}];
+            await open(tester, fake, path, loggedIn: true, language: language, size: size);
+            expect(tester.takeException(), isNull, reason: path);
+            await tester.pumpWidget(const SizedBox());
+          }
         }
         for (final path in ['/matches', '/login', '/register']) {
           await open(tester, FakeBackend(), path, language: language, size: size);

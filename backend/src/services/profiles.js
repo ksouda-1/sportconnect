@@ -1,11 +1,17 @@
 const db = require('../db');
 const { notFound } = require('../errors');
+const { VERIFIED_AFTER } = require('./ratings');
+
+const RELIABILITY = `u.reliability_score,
+            (SELECT count(DISTINCT r.match_id)::int FROM ratings r WHERE r.ratee_id = u.id AND r.is_counted) AS rated_matches,
+            (SELECT count(*)::int FROM match_participants p WHERE p.user_id = u.id AND p.status = 'no_show') AS no_shows`;
 
 /** Own profile: everything the user may see about themselves. */
 async function getProfile(userId) {
   const { rows } = await db.query(
     `SELECT u.id, u.email, u.full_name, u.role, u.district, u.position, u.skill_level,
             u.is_edu_verified, u.edu_email, u.privacy_accepted_at, u.created_at,
+            ${RELIABILITY},
             un.id AS university_id, un.name AS university_name
      FROM users u LEFT JOIN universities un ON un.id = u.university_id
      WHERE u.id = $1 AND u.status <> 'deleted'`,
@@ -19,6 +25,7 @@ async function getProfile(userId) {
 async function getPublicProfile(userId) {
   const { rows } = await db.query(
     `SELECT u.id, u.full_name, u.district, u.position, u.skill_level, u.is_edu_verified, u.created_at,
+            ${RELIABILITY},
             un.id AS university_id, un.name AS university_name
      FROM users u LEFT JOIN universities un ON un.id = u.university_id
      WHERE u.id = $1 AND u.status <> 'deleted'`,
@@ -37,6 +44,12 @@ function shapeProfile(row, isOwn) {
     skill_level: row.skill_level,
     campus: row.is_edu_verified ? { university_id: row.university_id, university_name: row.university_name } : null,
     member_since: row.created_at,
+    reliability: {
+      score: Math.round(Number(row.reliability_score) * 10) / 10,
+      is_new: row.rated_matches < VERIFIED_AFTER,
+      rated_matches: row.rated_matches,
+      no_shows: row.no_shows,
+    },
   };
   if (isOwn) {
     Object.assign(profile, {

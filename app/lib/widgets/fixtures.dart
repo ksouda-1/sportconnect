@@ -105,11 +105,12 @@ class _FixtureRow extends StatelessWidget {
                   label: context.t('players_count', {'n': match.playerCount, 'max': match.maxPlayers}),
                   child: ShirtRow(taken: match.playerCount, total: match.maxPlayers, size: phone ? 15 : 24),
                 ),
-                if (isMine || StatusTag.isNeeded(match)) ...[
+                if (isMine || StatusTag.isNeeded(match) || match.toRate) ...[
                   const SizedBox(height: 10),
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     if (StatusTag.isNeeded(match)) StatusTag(match),
                     if (isMine) Tag(context.t('you_host')),
+                    if (match.toRate) Tag(context.t('rate_title'), color: AppTagColor.action, icon: Icons.star_rounded),
                   ]),
                 ],
               ]),

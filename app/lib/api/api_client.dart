@@ -107,6 +107,14 @@ class ApiClient {
   Future<Match> leaveMatch(String id) async => _match(await _send('POST', '/matches/$id/leave'));
   Future<Match> cancelMatch(String id) async => _match(await _send('POST', '/matches/$id/cancel'));
 
+  Future<MatchRatings> ratings(String matchId) async =>
+      MatchRatings.fromJson((await _send('GET', '/matches/$matchId/ratings'))['ratings']);
+
+  /// Save ratings: player id → rating.
+  Future<void> rate(String matchId, Map<String, Rating> ratings) => _send('PUT', '/matches/$matchId/ratings', body: {
+        'ratings': [for (final e in ratings.entries) {'player_id': e.key, 'score': e.value.score, 'tag': e.value.tag}],
+      });
+
   // ---- Notifications ----
   Future<(List<AppNotification>, int)> notifications() async {
     final json = await _send('GET', '/notifications');
