@@ -4,7 +4,8 @@ const { VERIFIED_AFTER } = require('./ratings');
 
 const RELIABILITY = `u.reliability_score,
             (SELECT count(DISTINCT r.match_id)::int FROM ratings r WHERE r.ratee_id = u.id AND r.is_counted) AS rated_matches,
-            (SELECT count(*)::int FROM match_participants p WHERE p.user_id = u.id AND p.status = 'no_show') AS no_shows`;
+            (SELECT count(*)::int FROM match_participants p WHERE p.user_id = u.id AND p.status = 'no_show') AS no_shows,
+            (SELECT count(*)::int FROM ratings r WHERE r.ratee_id = u.id AND r.is_revealed AND r.feedback_tag = 'honor') AS honors`;
 
 /** Own profile: everything the user may see about themselves. */
 async function getProfile(userId) {
@@ -49,6 +50,7 @@ function shapeProfile(row, isOwn) {
       is_new: row.rated_matches < VERIFIED_AFTER,
       rated_matches: row.rated_matches,
       no_shows: row.no_shows,
+      honors: row.honors,
     },
   };
   if (isOwn) {

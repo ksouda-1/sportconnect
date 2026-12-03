@@ -48,7 +48,8 @@ class Reliability {
       : score = j['score'],
         isNew = j['is_new'],
         ratedMatches = j['rated_matches'],
-        noShows = j['no_shows'];
+        noShows = j['no_shows'],
+        honors = j['honors'];
 
   /// 1.0 to 5.0; everyone starts at 4.0
   final num score;
@@ -57,18 +58,7 @@ class Reliability {
   final bool isNew;
   final int ratedMatches;
   final int noShows;
-}
-
-/// What a player can say next to the stars. "no_show" is a tag too, but without stars.
-const ratingTags = ['on_time', 'good_sportsmanship', 'rough_play'];
-
-class Rating {
-  const Rating(this.score, [this.tag]);
-  const Rating.noShow() : this(null, 'no_show');
-  final int? score;
-  final String? tag;
-
-  bool get isNoShow => tag == 'no_show';
+  final int honors;
 }
 
 /// The ratings of a match, as far as the logged-in player can see them.
@@ -77,27 +67,38 @@ class MatchRatings {
       : isOpen = j['status'] == 'open',
         closesAt = DateTime.parse(j['closes_at']),
         players = (j['players'] as List).cast<String>(),
-        given = {for (final r in j['given'] as List) r['player_id']: Rating(r['score'], r['tag'])},
-        received = j['received'] == null
-            ? null
-            : (
-                count: j['received']['count'],
-                average: j['received']['average'],
-                tags: (j['received']['tags'] as Json).cast<String, int>(),
-              ),
-        noShows = (j['no_shows'] as List).cast<String>();
+        matchScore = j['given']['match_score'],
+        honors = (j['given']['honors'] as List).cast<String>(),
+        noShows = (j['given']['no_shows'] as List).cast<String>(),
+        results = j['results'] == null ? null : RatingResults.fromJson(j['results']);
 
   final bool isOpen;
   final DateTime closesAt;
 
-  /// The ids of the players this player can rate.
+  /// The ids of the players this player can honor.
   final List<String> players;
 
-  /// Player id → the rating this player gave
-  final Map<String, Rating> given;
+  /// What this player gave: stars for the match, and ids of honored and absent players.
+  final int? matchScore;
+  final List<String> honors;
+  final List<String> noShows;
 
-  /// Null until the ratings are revealed.
-  final ({int count, num? average, Map<String, int> tags})? received;
+  /// Null until everything is revealed.
+  final RatingResults? results;
+}
+
+class RatingResults {
+  RatingResults.fromJson(Json j)
+      : matchRaters = j['match_raters'],
+        matchAverage = j['match_average'],
+        honors = j['honors'],
+        noShows = (j['no_shows'] as List).cast<String>();
+
+  final int matchRaters;
+  final num matchAverage;
+
+  /// How many players honored the logged-in player.
+  final int honors;
   final List<String> noShows;
 }
 
@@ -239,7 +240,7 @@ class Match {
   /// The venue doesn't publish its price; this one is our guess.
   final bool isEstimate;
 
-  /// There is still someone to rate. Only filled in by the list of one's own matches.
+  /// It was played and can still be rated. Only filled in by the list of one's own matches.
   final bool toRate;
 
   /// Only filled in by the match details call.
@@ -255,7 +256,7 @@ class Match {
     if (status == 'cancelled') return MatchAction.cancelled;
     if (status == 'completed') {
       if (user == null || !players.any((p) => p.id == user.id)) return MatchAction.completed;
-      // Players have 24 hours to rate each other
+      // Players have 24 hours to rate it
       return DateTime.now().isBefore(end.add(const Duration(hours: 24))) ? MatchAction.rate : MatchAction.seeRatings;
     }
     if (hasStarted) return MatchAction.started;

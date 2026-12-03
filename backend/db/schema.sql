@@ -4,7 +4,7 @@
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 
-DROP TABLE IF EXISTS notifications, transactions, ratings, match_participants, matches,
+DROP TABLE IF EXISTS notifications, transactions, ratings, match_ratings, match_participants, matches,
     venue_time_slots, venue_admin_assignments, venues, user_verifications, users, universities CASCADE;
 
 -- Recognized universities (.edu.tr domains). Managed through seed data in Project I.
@@ -130,16 +130,26 @@ CREATE TABLE match_participants (
 
 CREATE INDEX idx_participants_user ON match_participants (user_id) WHERE status = 'confirmed';
 
--- 8. Ratings: players rate each other within 24 hours after a match
+-- 8. Ratings. Within 24 hours after a match, players rate the match, honor others and report who didn't come.
+CREATE TABLE match_ratings (
+    match_id UUID NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    score INT NOT NULL CHECK (score >= 1 AND score <= 5),
+    is_revealed BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (match_id, user_id)
+);
+
+-- One player about another: an honor, a no-show, or (added at the reveal, without a tag) what a good match gives
 CREATE TABLE ratings (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     match_id UUID NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
     rater_id UUID REFERENCES users(id) ON DELETE SET NULL,
     ratee_id UUID REFERENCES users(id) ON DELETE SET NULL,
-    score INT CHECK (score >= 1 AND score <= 5),               -- empty when the player didn't come
-    feedback_tag VARCHAR(50) CHECK (feedback_tag IN ('on_time', 'good_sportsmanship', 'no_show', 'rough_play')),
+    score NUMERIC(2, 1) CHECK (score >= 1 AND score <= 5),     -- empty when the player didn't come
+    feedback_tag VARCHAR(50) CHECK (feedback_tag IN ('honor', 'no_show')),
     is_revealed BOOLEAN DEFAULT FALSE,
-    is_counted BOOLEAN NOT NULL DEFAULT FALSE,                 -- set at the reveal: the stars count for the score
+    is_counted BOOLEAN NOT NULL DEFAULT FALSE,                 -- set at the reveal: counts for the reliability score
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT unique_match_rater_ratee UNIQUE (match_id, rater_id, ratee_id),
     CONSTRAINT no_show_has_no_score CHECK ((score IS NULL) = (feedback_tag IS NOT DISTINCT FROM 'no_show'))

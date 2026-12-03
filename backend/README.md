@@ -60,7 +60,7 @@ Logging out means the app deletes its token; tokens are not revoked on the serve
 |---|---|---|
 | GET | `/me` | Own profile, including `campus` (university) when verified |
 | PATCH | `/me` | Any of `full_name, district, position, skill_level`; `null` clears a field |
-| GET | `/me/matches?scope=upcoming\|past` | Matches I play in or host. `to_rate`: I can still rate someone |
+| GET | `/me/matches?scope=upcoming\|past` | Matches I play in or host. `to_rate`: I can still rate it |
 | GET | `/me/export` | KVKK: personal data as a JSON download |
 | DELETE | `/me` | Body `{ password }`. Anonymizes the account, cancels hosted upcoming matches, leaves joined ones |
 
@@ -69,7 +69,7 @@ Logging out means the app deletes its token; tokens are not revoked on the serve
 ### Players
 | Method | Path | Notes |
 |---|---|---|
-| GET 🔒 | `/users/:id` | Public profile; no email addresses. `reliability`: `score` (1.0–5.0), `is_new` (fewer than 3 rated matches), `rated_matches`, `no_shows` |
+| GET 🔒 | `/users/:id` | Public profile; no email addresses. `reliability`: `score` (1.0–5.0), `is_new` (fewer than 3 rated matches), `rated_matches`, `no_shows`, `honors` |
 
 ### Campus verification
 | Method | Path | Notes |
@@ -105,23 +105,26 @@ indicative, since players pay at the venue.
 
 Join errors: `MATCH_FULL`, `ALREADY_JOINED`, `CAMPUS_ONLY`, `SCHEDULE_CONFLICT`, `MATCH_STARTED`, `MATCH_CANCELLED`.
 
-### Ratings 🔒
+### Ratings and honor 🔒
 For the players of a finished match.
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/matches/:id/ratings` | `status` (open, closed, revealed), `closes_at`, who I can rate, what I gave and, once revealed, what I received (without names) and who didn't come |
-| PUT | `/matches/:id/ratings` | `{ ratings: [{ player_id, score, tag }] }`. Saves or changes ratings. `score` 1–5; `tag` (optional): on_time, good_sportsmanship, rough_play, or `no_show` without a score |
+| GET | `/matches/:id/ratings` | `status` (open, closed, revealed), `closes_at`, `players` I can honor, what I gave and, once revealed, `results`: the match average, how often I was honored (without names) and who didn't come |
+| PUT | `/matches/:id/ratings` | `{ match_score, honors: [player_id], no_shows: [player_id] }`. `match_score` 1–5; the lists are optional. Replaces what I gave before |
 
-Rules (SRS v2.1 BR-1 to BR-3, in `src/services/ratings.js`):
+Rules (in `src/services/ratings.js`; from SRS v2.1 BR-1 to BR-3, with honor in place of stars for players):
 
-- Players can rate each other for 24 hours after the end. Ratings stay hidden until everyone has rated everyone or the
-  24 hours are over; then all are revealed together and can't be changed. A job checks this every 5 minutes.
-- A player is a **no-show** when at least 2 players, and at least half of the others, say so. It replaces their stars.
-- The **reliability score** starts at 4.0, which weighs as much as 3 matches. Evidence: the average stars of a match
+- Players can rate the match, honor others and report who didn't come for 24 hours after the end. Everything stays
+  hidden until everyone has rated the match or the 24 hours are over, and can't be changed after that. A job checks
+  this every 5 minutes.
+- A player is a **no-show** when at least 2 players, and at least half of the others, say so. It replaces their honors.
+- An opinion can only help a player. An **honor** counts as 5 stars. Players you neither honor nor report get a bit from
+  your match rating: 4.5 stars for a 5-star match, 4 for a 4-star match, and nothing for a worse one.
+- The **reliability score** starts at 4.0, which weighs as much as 3 matches. Evidence: the average of a match as above
   (weight 1, or 0.5 from a single rater), a no-show (1 star, weight 1), leaving within 4 hours of kickoff (2 stars,
   weight 0.5) and cancelling within 6 hours (2 stars, weight 1). Old evidence slowly counts less.
-- Stars from the same player for the same player count once in 14 days.
+- What the same player gives the same player counts once in 14 days.
 
 Errors: `MATCH_NOT_OVER`, `NOT_IN_MATCH`, `MATCH_CANCELLED`, `RATING_CLOSED`.
 

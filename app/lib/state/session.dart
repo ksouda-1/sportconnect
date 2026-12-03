@@ -27,6 +27,9 @@ class Session extends ChangeNotifier {
   Profile? user;
   int unreadCount = 0;
 
+  /// The invitation to rate a match that just ended. The frame around the pages turns it into a pop-up.
+  AppNotification? matchDone;
+
   /// null means: use the browser's language.
   Locale? locale;
 
@@ -80,6 +83,7 @@ class Session extends ChangeNotifier {
     api.token = null;
     user = null;
     unreadCount = 0;
+    matchDone = null;
     _prefs.remove(_tokenKey);
     notifyListeners();
   }
@@ -100,11 +104,25 @@ class Session extends ChangeNotifier {
   Future<void> refreshUnread() async {
     if (!isLoggedIn) return;
     try {
-      final (_, unread) = await api.notifications();
-      if (isLoggedIn) setUnread(unread);
+      final (list, unread) = await api.notifications();
+      if (!isLoggedIn) return;
+      setUnread(unread);
+      matchDone = list.where((n) => n.type == 'ratings_open' && !n.isRead).firstOrNull;
+      if (matchDone != null) notifyListeners();
     } on ApiException {
       // Only a badge: try again next time
     }
+  }
+
+  /// Don't ask again about [matchDone]. It stays in the notifications.
+  Future<void> closeMatchDone(AppNotification n) async {
+    if (matchDone?.id == n.id) matchDone = null;
+    try {
+      await api.readNotification(n.id);
+    } on ApiException {
+      // It comes back later
+    }
+    await refreshUnread();
   }
 
   /// Keep the bell up to date while the app is open.

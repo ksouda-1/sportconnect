@@ -1,5 +1,5 @@
 const { api, db, PASSWORD, registerUser, quickUsers, createSlot, createMatch, auth } = require('./helpers');
-const { openRatings, revealClosed, updateScores } = require('../src/services/ratings');
+const { openRatings, revealClosed } = require('../src/services/ratings');
 
 afterAll(() => db.pool.end());
 
@@ -21,7 +21,8 @@ const endedAgo = (matchId, hours) => db.query(
   [matchId, hours]
 );
 
-const rate = (user, matchId, ratings) => auth(api().put(`/api/v1/matches/${matchId}/ratings`), user).send({ ratings });
+const rate = (user, matchId, match_score, honors, no_shows) =>
+  auth(api().put(`/api/v1/matches/${matchId}/ratings`), user).send({ match_score, honors, no_shows });
 const ratingsOf = async (user, matchId) => (await auth(api().get(`/api/v1/matches/${matchId}/ratings`), user)).body.ratings;
 const reliability = async (user, id = user.id) => (await auth(api().get(`/api/v1/users/${id}`), user)).body.user.reliability;
 const score = async (id) => Number((await db.query('SELECT reliability_score AS s FROM users WHERE id = $1', [id])).rows[0].s);
@@ -34,15 +35,16 @@ describe('rating window (FR-2.15 to 2.18, TC-RATE-01)', () => {
   test('players can rate for 24 hours after the end, and change it', async () => {
     const [a, b, c] = [await registerUser(), await registerUser(), await registerUser()];
     const match = await playedMatch([a.id, b.id, c.id], 23);
-    const first = await rate(a, match, [{ player_id: b.id, score: 3, tag: 'on_time' }]);
+    const first = await rate(a, match, 3, [b.id], [c.id]);
     expect(first.status).toBe(200);
-    expect(first.body.ratings).toMatchObject({ status: 'open', given: [{ player_id: b.id, score: 3, tag: 'on_time' }], received: null });
-
-    await rate(a, match, [{ player_id: b.id, score: 5 }]);
-    expect((await ratingsOf(a, match)).given).toEqual([{ player_id: b.id, score: 5, tag: null }]);
+    expect(first.body.ratings).toMatchObject({
+      status: 'open', given: { match_score: 3, honors: [b.id], no_shows: [c.id] }, results: null,
+    });
+    await rate(a, match, 5, [c.id]);
+    expect((await ratingsOf(a, match)).given).toEqual({ match_score: 5, honors: [c.id], no_shows: [] });
 
     await endedAgo(match, 25);
-    const late = await rate(a, match, [{ player_id: c.id, score: 5 }]);
+    const late = await rate(a, match, 4);
     expect([late.status, late.body.error.code]).toEqual([409, 'RATING_CLOSED']);
   });
 
@@ -50,7 +52,7 @@ describe('rating window (FR-2.15 to 2.18, TC-RATE-01)', () => {
     const [host, other] = [await registerUser(), await registerUser()];
     const upcoming = (await createMatch(host.token, { slot_id: await createSlot({ hoursFromNow: 20 }), format: '5v5' })).body.match;
     await auth(api().post(`/api/v1/matches/${upcoming.id}/join`), other);
-    const code = async (user, id) => (await rate(user, id, [{ player_id: other.id, score: 5 }])).body.error.code;
+    const code = async (user, id) => (await rate(user, id, 5)).body.error.code;
     expect(await code(host, upcoming.id)).toBe('MATCH_NOT_OVER');
 
     const played = await playedMatch([other.id, ...await quickUsers(1)]);
@@ -66,14 +68,11 @@ describe('rating window (FR-2.15 to 2.18, TC-RATE-01)', () => {
     const [b, stranger] = await quickUsers(2);
     const match = await playedMatch([a.id, b]);
     for (const bad of [
-      { player_id: a.id, score: 5 }, { player_id: stranger, score: 5 }, { player_id: 'x', score: 5 },
-      { player_id: b }, { player_id: b, score: 6 }, { player_id: b, score: 2.5 }, { player_id: b, score: 5, tag: 'nice' },
-      { player_id: b, score: 1, tag: 'no_show' }, null,
+      [], [0], [6], [2.5], ['5'], [5, [a.id]], [5, [stranger]], [5, ['x']], [5, [null]], [5, [b, b]], [5, b], [5, [b], [b]], [5, [], [a.id]],
     ]) {
-      expect((await rate(a, match, [bad])).status).toBe(400);
+      expect((await rate(a, match, ...bad)).status).toBe(400);
     }
-    expect((await rate(a, match, [])).status).toBe(400);
-    expect((await ratingsOf(a, match)).given).toEqual([]);
+    expect((await ratingsOf(a, match)).given).toEqual({ match_score: null, honors: [], no_shows: [] });
   });
 
   test('the job completes the match and invites its players once', async () => {
@@ -84,34 +83,41 @@ describe('rating window (FR-2.15 to 2.18, TC-RATE-01)', () => {
     await openRatings();
     const notes = (await auth(api().get('/api/v1/notifications'), b)).body.notifications;
     expect(notes.map((n) => [n.type, n.payload.match_id])).toEqual([['ratings_open', match]]);
+    await rate(b, match, 5); // also answers the invitation
+    expect((await auth(api().get('/api/v1/notifications'), b)).body.unread_count).toBe(0);
     const { rows } = await db.query('SELECT status FROM matches WHERE id = ANY($1)', [[match, old]]);
     expect(rows.map((r) => r.status)).toEqual(['completed', 'completed']);
   });
 
-  test('past matches say whether there is someone left to rate', async () => {
+  test('past matches say whether they can still be rated', async () => {
     const [a, b] = [await registerUser(), await registerUser()];
     const match = await playedMatch([a.id, b.id]);
     const toRate = async () => (await auth(api().get('/api/v1/me/matches?scope=past'), a)).body.matches.map((m) => m.to_rate);
     expect(await toRate()).toEqual([true]);
-    await rate(a, match, [{ player_id: b.id, score: 4 }]);
+    await rate(a, match, 4);
     expect(await toRate()).toEqual([false]);
   });
 });
 
 describe('reveal (FR-2.17, TC-RATE-02)', () => {
-  test('ratings stay hidden until everyone has rated everyone', async () => {
+  test('everything stays hidden until everyone has rated the match', async () => {
     const [a, b] = [await registerUser(), await registerUser()];
     const match = await playedMatch([a.id, b.id]);
-    await rate(a, match, [{ player_id: b.id, score: 5, tag: 'good_sportsmanship' }]);
-    expect(await ratingsOf(b, match)).toMatchObject({ status: 'open', given: [], received: null });
-    expect(await reliability(b)).toEqual({ score: 4, is_new: true, rated_matches: 0, no_shows: 0 });
+    await rate(a, match, 5, [b.id]);
+    expect(await ratingsOf(b, match)).toMatchObject({ status: 'open', given: { match_score: null }, results: null });
+    expect(await reliability(b)).toEqual({ score: 4, is_new: true, rated_matches: 0, no_shows: 0, honors: 0 });
 
-    const last = await rate(b, match, [{ player_id: a.id, score: 2 }]);
-    expect(last.body.ratings).toMatchObject({ status: 'revealed', received: { count: 1, average: 5, tags: { good_sportsmanship: 1 } } });
-    expect((await ratingsOf(a, match)).received).toEqual({ count: 1, average: 2, tags: {} });
+    const last = await rate(b, match, 2);
+    expect(last.body.ratings).toMatchObject({
+      status: 'revealed', results: { match_raters: 2, match_average: 3.5, honors: 1, no_shows: [] },
+    });
+    expect((await ratingsOf(a, match)).results.honors).toBe(0);
+    expect(await reliability(b)).toMatchObject({ honors: 1, rated_matches: 1 });
     // One rater has half the weight: (12 + 0.5 × 5) / 3.5
     expect(await score(b.id)).toBeCloseTo(4.14, 2);
-    expect((await rate(a, match, [{ player_id: b.id, score: 1 }])).body.error.code).toBe('RATING_CLOSED');
+    // B didn't like the match, which says nothing about A
+    expect(await score(a.id)).toBe(4);
+    expect((await rate(a, match, 1)).body.error.code).toBe('RATING_CLOSED');
     const notes = (await auth(api().get('/api/v1/notifications'), a)).body.notifications;
     expect(notes.map((n) => n.type)).toEqual(['ratings_revealed']);
   });
@@ -119,13 +125,27 @@ describe('reveal (FR-2.17, TC-RATE-02)', () => {
   test('or until the 24 hours are over', async () => {
     const [a, b] = [await registerUser(), await registerUser()];
     const match = await playedMatch([a.id, b.id, ...await quickUsers(3)]);
-    await rate(a, match, [{ player_id: b.id, score: 5 }]);
+    await rate(a, match, 1);
     await revealClosed();
     expect((await ratingsOf(b, match)).status).toBe('open');
     await endedAgo(match, 24);
-    expect((await ratingsOf(b, match))).toMatchObject({ status: 'closed', received: null });
+    expect(await ratingsOf(b, match)).toMatchObject({ status: 'closed', results: null });
     await revealClosed();
-    expect((await ratingsOf(b, match))).toMatchObject({ status: 'revealed', received: { count: 1, average: 5 } });
+    expect(await ratingsOf(b, match)).toMatchObject({ status: 'revealed', results: { match_raters: 1, match_average: 1 } });
+  });
+
+  test('a good match counts a bit for players who were neither honored nor reported', async () => {
+    const [a, b] = [await registerUser(), await registerUser()];
+    const [honored, skipped, reported] = await quickUsers(3);
+    const match = await playedMatch([a.id, b.id, honored, skipped, reported]);
+    await rate(a, match, 5, [honored], [reported]);
+    await rate(b, match, 5, [honored]);
+    await endedAgo(match, 24);
+    await revealClosed();
+    expect(await score(honored)).toBeCloseTo(4.25, 2);  // (12 + 5) / 4
+    expect(await score(skipped)).toBeCloseTo(4.13, 1);  // (12 + 4.5) / 4
+    expect(await score(reported)).toBeCloseTo(4.07, 2); // one report is not enough; B's 4.5 counts: (12 + 0.5 × 4.5) / 3.5
+    expect((await ratingsOf(a, match)).given).toEqual({ match_score: 5, honors: [honored], no_shows: [reported] });
   });
 });
 
@@ -135,13 +155,14 @@ describe('no-shows (FR-2.20, TC-RATE-04)', () => {
     const viewer = await registerUser();
     const match = await playedMatch([viewer.id, ...ids]);
     const raters = [viewer.id, ...ids.slice(1)];
-    await insertRatings(match, raters.slice(0, claims), ids[0], null, 'no_show');
+    await rate(viewer, match, 3, [], [ids[0]]);
+    await insertRatings(match, raters.slice(1, claims), ids[0], null, 'no_show');
     await insertRatings(match, raters.slice(claims), ids[0], 5);
     await endedAgo(match, 24);
     await revealClosed();
     expect((await reliability(viewer, ids[0])).no_shows).toBe(expected ? 1 : 0);
-    expect((await ratingsOf(viewer, match)).no_shows).toEqual(expected ? [ids[0]] : []);
-    // A no-show replaces the stars of the others
+    expect((await ratingsOf(viewer, match)).results.no_shows).toEqual(expected ? [ids[0]] : []);
+    // A no-show replaces what the others gave
     expect(await score(ids[0])).toBeCloseTo(expected ? 3.25 : 4.25, 2);
     // The player stays in the line-up and in their own past matches
     expect((await api().get(`/api/v1/matches/${match}`)).body.match.player_count).toBe(10);
@@ -151,7 +172,7 @@ describe('no-shows (FR-2.20, TC-RATE-04)', () => {
     const a = await registerUser();
     const [b] = await quickUsers(1);
     const match = await playedMatch([a.id, b]);
-    await rate(a, match, [{ player_id: b, tag: 'no_show' }]);
+    await rate(a, match, 3, [], [b]);
     await endedAgo(match, 24);
     await revealClosed();
     expect(await score(b)).toBe(4);
@@ -185,7 +206,7 @@ describe('reliability score (BR-1.2 to 1.6, TC-RATE-03)', () => {
   test('"new" ends after 3 rated matches; no-shows do not count for it', async () => {
     const viewer = await registerUser();
     expect(await reliability(viewer, await playerWith([5, 5, 'no_show']))).toMatchObject({ is_new: true, rated_matches: 2, no_shows: 1 });
-    expect(await reliability(viewer, await playerWith([5, 5, 5]))).toEqual({ score: 4.5, is_new: false, rated_matches: 3, no_shows: 0 });
+    expect(await reliability(viewer, await playerWith([5, 5, 5]))).toEqual({ score: 4.5, is_new: false, rated_matches: 3, no_shows: 0, honors: 0 });
   });
 
   test('old evidence counts less than new evidence', async () => {
@@ -199,7 +220,7 @@ describe('reliability score (BR-1.2 to 1.6, TC-RATE-03)', () => {
     expect(await score(player)).toBeGreaterThan(4); // without ageing: (12 + 2 × 3) / 5 = 3.6
   });
 
-  test('stars from the same player count once in 14 days', async () => {
+  test('the same player counts once in 14 days', async () => {
     const [player, rater] = await quickUsers(2);
     const matches = [];
     for (const daysAgo of [20, 10, 3]) {
@@ -233,20 +254,22 @@ describe('personal data', () => {
     const [a, b] = [await registerUser(), await registerUser()];
     const match = await playedMatch([a.id, b.id]);
     const exported = async (user) => (await auth(api().get('/api/v1/me/export'), user)).body;
-    await rate(a, match, [{ player_id: b.id, score: 5 }]);
-    expect((await exported(a)).ratings_given).toMatchObject([{ match_id: match, player_id: b.id, score: 5 }]);
+    await rate(a, match, 3, [b.id]);
+    expect(await exported(a)).toMatchObject({
+      match_ratings: [{ match_id: match, score: 3 }], ratings_given: [{ match_id: match, player_id: b.id, feedback_tag: 'honor' }],
+    });
     expect((await exported(b)).ratings_received).toEqual([]);
-    await rate(b, match, [{ player_id: a.id, score: 4 }]);
-    expect((await exported(b)).ratings_received).toEqual([{ match_id: match, score: 5, feedback_tag: null, is_counted: true }]);
+    await rate(b, match, 4);
+    expect((await exported(b)).ratings_received).toEqual([{ match_id: match, score: 5, feedback_tag: 'honor', is_counted: true }]);
   });
 
   test('deleting an account removes what others said about it; the others can still finish', async () => {
     const [a, b, gone] = [await registerUser(), await registerUser(), await registerUser()];
     const match = await playedMatch([a.id, b.id, gone.id]);
-    await rate(a, match, [{ player_id: b.id, score: 5 }, { player_id: gone.id, score: 1 }]);
+    await rate(a, match, 5, [b.id, gone.id]);
     await auth(api().delete('/api/v1/me'), gone).send({ password: PASSWORD });
     expect((await db.query('SELECT 1 FROM ratings WHERE ratee_id = $1', [gone.id])).rowCount).toBe(0);
-    expect((await rate(b, match, [{ player_id: gone.id, score: 1 }])).status).toBe(400);
-    expect((await rate(b, match, [{ player_id: a.id, score: 5 }])).body.ratings.status).toBe('revealed');
+    expect((await rate(b, match, 5, [gone.id])).status).toBe(400);
+    expect((await rate(b, match, 5)).body.ratings.status).toBe('revealed');
   });
 });

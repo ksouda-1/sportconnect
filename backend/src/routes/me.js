@@ -45,7 +45,7 @@ router.patch('/', async (req, res) => {
   res.json({ user: await getProfile(req.user.id) });
 });
 
-// GET /api/v1/me/matches?scope=upcoming|past — matches I'm playing in (or hosted); to_rate: I can still rate players
+// GET /api/v1/me/matches?scope=upcoming|past — matches I'm playing in (or hosted); to_rate: I can still rate it
 router.get('/matches', async (req, res) => {
   const past = req.query.scope === 'past';
   const { rows } = await db.query(
@@ -63,7 +63,7 @@ router.get('/matches', async (req, res) => {
 // GET /api/v1/me/export — KVKK: all personal data as a downloadable JSON file
 router.get('/export', async (req, res) => {
   const id = req.user.id;
-  const [user, matches, verifications, notifications, given, received] = await Promise.all([
+  const [user, matches, verifications, notifications, matchRatings, given, received] = await Promise.all([
     db.query(
       `SELECT u.id, u.email, u.full_name, u.role, u.status, u.district, u.position, u.skill_level,
               u.edu_email, u.is_edu_verified, un.name AS university_name,
@@ -88,9 +88,10 @@ router.get('/export', async (req, res) => {
       [id]
     ),
     db.query('SELECT type, payload, read_at, created_at FROM notifications WHERE user_id = $1 ORDER BY created_at', [id]),
-    db.query('SELECT match_id, ratee_id AS player_id, score, feedback_tag, created_at FROM ratings WHERE rater_id = $1 ORDER BY created_at', [id]),
+    db.query('SELECT match_id, score, created_at FROM match_ratings WHERE user_id = $1 ORDER BY created_at', [id]),
+    db.query('SELECT match_id, ratee_id AS player_id, score::float, feedback_tag, created_at FROM ratings WHERE rater_id = $1 ORDER BY created_at', [id]),
     // Without the names of the raters, and not before everyone can see them
-    db.query('SELECT match_id, score, feedback_tag, is_counted FROM ratings WHERE ratee_id = $1 AND is_revealed ORDER BY match_id, score', [id]),
+    db.query('SELECT match_id, score::float, feedback_tag, is_counted FROM ratings WHERE ratee_id = $1 AND is_revealed ORDER BY match_id, score', [id]),
   ]);
 
   res.attachment('sportconnect-my-data.json').json({
@@ -99,6 +100,7 @@ router.get('/export', async (req, res) => {
     matches: matches.rows,
     verification_requests: verifications.rows,
     notifications: notifications.rows,
+    match_ratings: matchRatings.rows,
     ratings_given: given.rows,
     ratings_received: received.rows,
   });

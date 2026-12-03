@@ -51,30 +51,30 @@ const strings = <String, (String, String)>{
     'SportConnect Istanbul is a graduation project at Altınbaş University.\n\n'
         'What we store: your name, email address, an encrypted form of your password, and, if you add them, your '
         'district, position, skill level and university email. We also store the matches you host, join or leave, '
-        'your notifications, the ratings you give and get after a match, and whether you missed a match.\n\n'
+        'your notifications, how you rate a match, the honors you give and get, and whether you missed a match.\n\n'
         'Why: to run your account and to organize matches. We do not sell your data or use it for advertising.\n\n'
         'What others see: logged-in players can see your profile: name, district, position, skill level, '
-        'university, reliability score and number of missed matches. The score comes from ratings, missed matches '
-        'and leaving or cancelling late. Players you rate see the result without your name, but in a small match '
-        'they may guess. The players of a match see who missed it. Your name, position and skill level also appear in the player lists of your matches, which '
+        'university, reliability score, honors and number of missed matches. The score comes from honors, match '
+        'ratings, missed matches and leaving or cancelling late. Players you honor do not see your name, but in a '
+        'small match they may guess. The players of a match see who missed it. Your name, position and skill level also appear in the player lists of your matches, which '
         'anyone can open. Nobody else sees your email addresses.\n\n'
         'Your rights: under KVKK (Law No. 6698) you can see and correct your data, download a copy, and delete your '
-        'account at any time from your profile. Deleting removes your personal details and the ratings you got right '
-        'away; past matches and the ratings you gave stay, without your name.',
+        'account at any time from your profile. Deleting removes your personal details and the honors you got right '
+        'away; past matches and what you gave stay, without your name.',
     'SportConnect İstanbul, Altınbaş Üniversitesi bünyesinde bir bitirme projesidir.\n\n'
         'Neleri saklıyoruz: adın, e-posta adresin, şifrenin şifrelenmiş hali ve eklersen ilçen, mevkin, seviyen ve '
-        'üniversite e-postan. Ayrıca düzenlediğin, katıldığın veya ayrıldığın maçları, bildirimlerini, maçtan sonra '
-        'verdiğin ve aldığın puanları ve bir maça gelmediğin bilgisini saklıyoruz.\n\n'
+        'üniversite e-postan. Ayrıca düzenlediğin, katıldığın veya ayrıldığın maçları, bildirimlerini, maçlara '
+        'verdiğin puanları, verdiğin ve aldığın onurları ve bir maça gelmediğin bilgisini saklıyoruz.\n\n'
         'Neden: hesabını yönetmek ve maçları düzenlemek için. Verilerini satmıyoruz ve reklam için kullanmıyoruz.\n\n'
         'Başkaları ne görür: giriş yapmış oyuncular profilini görebilir: ad, ilçe, mevki, seviye, üniversite, '
-        'güvenilirlik puanı ve gelmediğin maç sayısı. Bu puan, verilen puanlara, gelmediğin maçlara ve geç ayrılma '
-        'veya iptallere göre hesaplanır. Puan verdiğin oyuncular sonucu adın olmadan görür, ama az kişili bir maçta '
+        'güvenilirlik puanı, onurlar ve gelmediğin maç sayısı. Bu puan, onurlara, maç puanlarına, gelmediğin maçlara ve '
+        'geç ayrılma veya iptallere göre hesaplanır. Onurlandırdığın oyuncular adını görmez, ama az kişili bir maçta '
         'tahmin edebilirler. Maça kimin gelmediğini o maçın oyuncuları görür. '
         'Adın, mevkin ve seviyen, herkesin açabildiği maç sayfalarındaki oyuncu listelerinde de görünür. E-posta '
         'adreslerini başka kimse görmez.\n\n'
         'Hakların: 6698 sayılı KVKK kapsamında verilerini görebilir, düzeltebilir, bir kopyasını indirebilir ve '
-        'hesabını istediğin zaman profilinden silebilirsin. Hesabını sildiğinde kişisel bilgilerin ve aldığın puanlar '
-        'hemen kaldırılır; geçmiş maçlar ve verdiğin puanlar adın olmadan kalır.'
+        'hesabını istediğin zaman profilinden silebilirsin. Hesabını sildiğinde kişisel bilgilerin ve aldığın onurlar '
+        'hemen kaldırılır; geçmiş maçlar ve senin verdiklerin adın olmadan kalır.'
   ),
 
   // Form problems
@@ -193,31 +193,41 @@ const strings = <String, (String, String)>{
   'why_full': ('This match is full. Check back in case someone leaves.', 'Bu maç dolu. Ayrılan olursa diye tekrar bak.'),
   'why_started': ('This match has already started.', 'Bu maç başladı.'),
   'why_completed': ('This match has been played.', 'Bu maç oynandı.'),
-  'why_rate': ('This match has been played. How were the others?', 'Bu maç oynandı. Diğerleri nasıldı?'),
+  'why_rate': ('This match has been played. How was it?', 'Bu maç oynandı. Nasıldı?'),
   'why_cancelled': ('This match was cancelled.', 'Bu maç iptal edildi.'),
 
-  // Ratings
-  'rate_title': ('Rate the players', 'Oyuncuları puanla'),
+  // Ratings and honor
+  'done_title': ('Congrats, game done!', 'Tebrikler, maç bitti!'),
+  'rate_match': ('How was the match?', 'Maç nasıldı?'),
+  'rate_later': ('Not now', 'Şimdi değil'),
+  'honor': ('Honor', 'Onurlandır'),
+  'honored': ('Honored', 'Onurlandı'),
+  'honor_title': ('Honor someone?', 'Onurlandırmak istediğin var mı?'),
+  'honor_intro': (
+    "Give extra credit to whoever made the game better. It's optional. Use the flag only if someone didn't come.",
+    'Maçı güzelleştirenlere ekstra puan ver. İsteğe bağlı. Bayrağı yalnızca gelmeyenler için kullan.'
+  ),
+  'rest_good': ('You liked the match, so everyone else gets a small boost too.', 'Maçı beğendin; diğer herkes de küçük bir puan artışı alır.'),
+  'rest_neutral': ("This is about the match only. It doesn't lower anyone's score.", 'Bu yalnızca maçla ilgili. Kimsenin puanını düşürmez.'),
+  'rate_title': ('Rate the match', 'Maçı puanla'),
   'ratings_title': ('Ratings', 'Puanlar'),
   'see_ratings': ('See ratings', 'Puanları gör'),
   'back_to_match': ('Back to the match', 'Maça dön'),
   'rate_intro': (
-    'You can rate and change your mind until {day}, {time}. Nobody sees anything before that, unless everyone has rated everyone. Players then see their result without names. Someone only counts as absent when at least half of the others say so.',
-    '{day}, {time} saatine kadar puan verebilir ve fikrini değiştirebilirsin. Herkes herkesi puanlamadıkça o zamana kadar kimse bir şey görmez. Sonra oyuncular sonuçlarını isimsiz olarak görür. Bir oyuncu, ancak diğerlerinin en az yarısı söylerse gelmemiş sayılır.'
+    'You can change this until {day}, {time}. Results come when everyone has rated, or at that time. Honors are shown without names. Someone only counts as absent when at least half of the others say so.',
+    'Bunu {day}, {time} saatine kadar değiştirebilirsin. Sonuçlar herkes puan verince ya da o saatte açıklanır. Onurlar isimsiz gösterilir. Bir oyuncu, ancak diğerlerinin en az yarısı söylerse gelmemiş sayılır.'
   ),
   'rate_closed': ('Rating closed on {day}, {time}. There is nothing to show.', 'Puanlama {day}, {time} itibarıyla kapandı. Gösterilecek bir şey yok.'),
-  'rate_revealed': ('The ratings are in and can no longer be changed.', 'Puanlar açıklandı ve artık değiştirilemez.'),
-  'rate_nobody': ('There was nobody else in this match to rate.', 'Bu maçta puanlanacak başka kimse yoktu.'),
-  'rate_save': ('Save ratings', 'Puanları kaydet'),
-  'rate_saved': ('Ratings saved', 'Puanlar kaydedildi'),
-  'rate_progress': ('{n} of {max} rated', '{max} oyuncudan {n} puanlandı'),
+  'rate_revealed': ('The results are in and can no longer be changed.', 'Sonuçlar açıklandı ve artık değiştirilemez.'),
+  'rate_save': ('Save', 'Kaydet'),
+  'rate_saved': ('Thanks, saved!', 'Teşekkürler, kaydedildi!'),
   'n_stars': ('{n} of 5 stars', '5 üzerinden {n} yıldız'),
-  'tag_on_time': ('On time', 'Zamanında geldi'),
-  'tag_good_sportsmanship': ('Good sport', 'Centilmen'),
-  'tag_rough_play': ('Rough play', 'Sert oynadı'),
   'tag_no_show': ("Didn't come", 'Gelmedi'),
-  'ratings_received': ('How the others rated you', 'Diğerleri seni nasıl puanladı'),
-  'ratings_none': ('Nobody rated you in this match.', 'Bu maçta seni kimse puanlamadı.'),
+  'your_honors': ('Your honors', 'Aldığın onurlar'),
+  'honors_none': ('No honors this time.', 'Bu sefer onur yok.'),
+  'honored_by_one': ('player honored you', 'oyuncu seni onurlandırdı'),
+  'honored_by_n': ('players honored you', 'oyuncu seni onurlandırdı'),
+  'the_match': ('The match', 'Maç'),
   'you_no_show': (
     "At least half of the other players said you didn't come. This lowers your reliability score.",
     'Diğer oyuncuların en az yarısı gelmediğini söyledi. Bu, güvenilirlik puanını düşürür.'
@@ -225,12 +235,16 @@ const strings = <String, (String, String)>{
   'from_one_player': ('out of 5, from 1 player', '5 üzerinden, 1 oyuncudan'),
   'from_n_players': ('out of 5, from {n} players', '5 üzerinden, {n} oyuncudan'),
   'no_shows_title': ("Didn't come", 'Gelmeyenler'),
-  'ratings_given': ('Your ratings', 'Verdiğin puanlar'),
+  'ratings_given': ('What you gave', 'Senin verdiklerin'),
+  'you_honored': ('Honored: {names}', 'Onurlandırdıkların: {names}'),
+  'you_flagged': ("Said they didn't come: {names}", 'Gelmedi dediklerin: {names}'),
   'reliability': ('Reliability score', 'Güvenilirlik puanı'),
   'reliability_new': ('New member: everyone starts at 4.0', 'Yeni üye: herkes 4,0 ile başlar'),
   'reliability_based_on': ('Out of 5, from {n} rated matches', '5 üzerinden, puanlanan {n} maça göre'),
   'one_no_show': ('Missed 1 match', '1 maça gelmedi'),
   'n_no_shows': ('Missed {n} matches', '{n} maça gelmedi'),
+  'one_honor': ('Honored once', '1 kez onurlandırıldı'),
+  'n_honors': ('Honored {n} times', '{n} kez onurlandırıldı'),
 
   // Venues
   'venues_title': ('Pick a pitch', 'Saha seç'),
@@ -315,8 +329,8 @@ const strings = <String, (String, String)>{
   'notif_player_left': ('{player} left your match', '{player} maçından ayrıldı'),
   'notif_player_left_late': ('{player} left your match at the last minute', '{player} maçından son anda ayrıldı'),
   'notif_match_cancelled': ('A match you joined was cancelled', 'Katıldığın bir maç iptal edildi'),
-  'notif_ratings_open': ('How was the match? Rate the players', 'Maç nasıldı? Oyuncuları puanla'),
-  'notif_ratings_revealed': ('The ratings of your match are in', 'Maçının puanları açıklandı'),
+  'notif_ratings_open': ('Game done! Rate it and honor players', 'Maç bitti! Puanla ve oyuncuları onurlandır'),
+  'notif_ratings_revealed': ('The results of your match are in', 'Maçının sonuçları açıklandı'),
   'unread': ('Unread', 'Okunmadı'),
 
   // Errors: 'err_' + the API's error code
@@ -336,7 +350,7 @@ const strings = <String, (String, String)>{
   'err_MATCH_CANCELLED': ('This match was cancelled.', 'Bu maç iptal edildi.'),
   'err_ALREADY_JOINED': ('You are already in this match.', 'Zaten bu maçtasın.'),
   'err_NOT_IN_MATCH': ('You are not in this match.', 'Bu maçta değilsin.'),
-  'err_MATCH_NOT_OVER': ('You can rate the players when the match is over.', 'Maç bitince oyuncuları puanlayabilirsin.'),
+  'err_MATCH_NOT_OVER': ('You can rate the match when it is over.', 'Maç bitince puan verebilirsin.'),
   'err_RATING_CLOSED': ('The ratings of this match are closed.', 'Bu maçın puanlaması kapandı.'),
   'err_NOT_HOST': ('Only the host can cancel this match.', 'Bu maçı yalnızca düzenleyen iptal edebilir.'),
   'err_HOST_CANNOT_LEAVE': ('You host this match. Cancel it instead.', 'Bu maçı sen düzenliyorsun. Bunun yerine iptal et.'),

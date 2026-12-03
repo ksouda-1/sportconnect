@@ -1,20 +1,24 @@
 /**
- * Ratings after a match, no-shows and the reliability score.
- * Rules: SRS v2.1 BR-1 to BR-3, which v2.2 keeps. Table: design specification.
+ * Ratings after a match, honor, no-shows and the reliability score.
+ * Rules: SRS v2.1 BR-1 to BR-3, with honor in place of stars for players. People complain sooner than they praise,
+ * so an opinion can only raise a player's score. Only no-shows, late leaves and late cancellations lower it.
  *
- * 1. When a match ends, its players get 24 hours to rate each other: 1 to 5 stars and an optional tag, or "didn't come".
- * 2. Nobody sees a rating until everyone has rated everyone, or the 24 hours are over. Then all are revealed together.
+ * 1. When a match ends, its players get 24 hours to rate the match (1 to 5 stars), honor others and report who didn't come.
+ * 2. Nobody sees anything until everyone has rated the match, or the 24 hours are over. Then all is revealed together.
  * 3. A player counts as a no-show when at least 2 players, and at least half of the others, say so.
- * 4. The score of every player is worked out again from all the evidence about them.
+ * 4. An honor counts as 5 stars. Players someone neither honored nor reported get a bit from that person's match
+ *    rating: 4.5 for a 5-star match, 4 for a 4-star match. A worse match says nothing about its players.
+ * 5. The score of every player is worked out again from all the evidence about them.
  */
 const db = require('../db');
 const { lockMatch } = require('./matches');
 const { notify } = require('./notifications');
 
 const RATING_HOURS = 24;
-const TAGS = ['on_time', 'good_sportsmanship', 'rough_play', 'no_show'];
+const HONOR_SCORE = 5;
+const GOOD_MATCH = 4;          // from this many stars, a match rating also counts for its players
 const VERIFIED_AFTER = 3;      // rated matches until a player is no longer a "new member" (BR-1.6)
-const REPEAT_DAYS = 14;        // the same player's stars for the same player count once in this time (BR-1.5)
+const REPEAT_DAYS = 14;        // what the same player gives the same player counts once in this time (BR-1.5)
 const NO_SHOW_CLAIMS = 2;      // BR-3.2, together with "at least half of the others"
 
 /** The score starts at 4.0, which weighs as much as 3 matches; evidence halves in value in about 139 days (BR-1.2). */
@@ -72,13 +76,13 @@ async function updateScores(client, userIds) {
 async function revealIfDue(client, match) {
   const players = await ratablePlayers(client, match.id);
   const { rows } = await client.query(
-    `SELECT count(*)::int AS n,
-            count(*) FILTER (WHERE rater_id = ANY($2) AND ratee_id = ANY($2))::int AS n_current
-     FROM ratings WHERE match_id = $1 AND NOT is_revealed`,
+    `SELECT EXISTS (SELECT 1 FROM match_ratings WHERE match_id = $1 AND NOT is_revealed)
+         OR EXISTS (SELECT 1 FROM ratings WHERE match_id = $1 AND NOT is_revealed) AS pending,
+            (SELECT count(*)::int FROM match_ratings WHERE match_id = $1 AND user_id = ANY($2)) AS n`,
     [match.id, players]
   );
-  if (rows[0].n === 0) return false;
-  const complete = rows[0].n_current === players.length * (players.length - 1);
+  if (!rows[0].pending) return false;
+  const complete = rows[0].n === players.length;
   if (!complete && ratingClosesAt(match) > new Date()) return false;
 
   // Always in the same order, so that two matches with the same players can't block each other
@@ -92,7 +96,18 @@ async function revealIfDue(client, match) {
           AND count(*) * 2 >= (SELECT count(*) - 1 FROM match_participants o WHERE o.match_id = $1 AND o.status <> 'left'))`,
     [match.id, players, NO_SHOW_CLAIMS]
   );
-  // Stars count unless the player turned out to be a no-show, or the same rater's stars already counted recently
+  await client.query(
+    `INSERT INTO ratings (match_id, rater_id, ratee_id, score)
+     SELECT $1, mr.user_id, p.user_id, (mr.score + $3::int) / 2.0
+     FROM match_ratings mr
+     JOIN match_participants me ON me.match_id = mr.match_id AND me.user_id = mr.user_id AND me.status = 'confirmed'
+     JOIN match_participants p ON p.match_id = mr.match_id AND p.user_id <> mr.user_id AND p.status = 'confirmed'
+     WHERE mr.match_id = $1 AND mr.score >= $3 AND p.user_id = ANY($2)
+     ON CONFLICT (match_id, rater_id, ratee_id) DO NOTHING`,
+    [match.id, players, GOOD_MATCH]
+  );
+  await client.query('UPDATE match_ratings SET is_revealed = TRUE WHERE match_id = $1', [match.id]);
+  // It counts unless the player turned out to be a no-show, or the same rater already counted for them recently
   await client.query(
     `UPDATE ratings r SET is_revealed = TRUE, is_counted = (
          r.score IS NOT NULL
@@ -113,7 +128,7 @@ async function revealIfDue(client, match) {
   return true;
 }
 
-/** Mark finished matches as completed and invite their players to rate each other (FR-2.15). */
+/** Mark finished matches as completed and invite their players to rate them (FR-2.15). */
 async function openRatings() {
   return db.withTransaction(async (client) => {
     const { rows } = await client.query(
@@ -139,7 +154,8 @@ async function revealClosed() {
   const { rows } = await db.query(
     `SELECT m.id FROM matches m JOIN venue_time_slots s ON s.id = m.venue_slot_id
      WHERE s.end_time <= now() - make_interval(hours => $1)
-       AND EXISTS (SELECT 1 FROM ratings r WHERE r.match_id = m.id AND NOT r.is_revealed)
+       AND (EXISTS (SELECT 1 FROM match_ratings r WHERE r.match_id = m.id AND NOT r.is_revealed)
+         OR EXISTS (SELECT 1 FROM ratings r WHERE r.match_id = m.id AND NOT r.is_revealed))
      ORDER BY s.end_time`,
     [RATING_HOURS]
   );
@@ -159,24 +175,21 @@ function startRatingJob() {
   return setInterval(run, 5 * 60 * 1000);
 }
 
-/** The finished matches in which this user still has someone to rate. */
+/** The finished matches this user can still rate, and has not rated yet. */
 async function matchesToRate(userId) {
   const { rows } = await db.query(
     `SELECT m.id FROM matches m
      JOIN venue_time_slots s ON s.id = m.venue_slot_id
      JOIN match_participants me ON me.match_id = m.id AND me.user_id = $1 AND me.status <> 'left'
      WHERE m.status <> 'cancelled' AND s.end_time <= now() AND s.end_time > now() - make_interval(hours => $2)
-       AND NOT EXISTS (SELECT 1 FROM ratings r WHERE r.match_id = m.id AND r.is_revealed)
-       AND EXISTS (
-         SELECT 1 FROM match_participants p JOIN users u ON u.id = p.user_id AND u.status <> 'deleted'
-         WHERE p.match_id = m.id AND p.status <> 'left' AND p.user_id <> $1
-           AND NOT EXISTS (SELECT 1 FROM ratings r WHERE r.match_id = m.id AND r.rater_id = $1 AND r.ratee_id = p.user_id))`,
+       AND NOT EXISTS (SELECT 1 FROM match_ratings r WHERE r.match_id = m.id AND (r.is_revealed OR r.user_id = $1))
+       AND EXISTS (SELECT 1 FROM match_participants p WHERE p.match_id = m.id AND p.status <> 'left' AND p.user_id <> $1)`,
     [userId, RATING_HOURS]
   );
   return new Set(rows.map((r) => r.id));
 }
 
 module.exports = {
-  TAGS, VERIFIED_AFTER, ratingClosesAt, ratablePlayers, updateScores, revealIfDue, openRatings, revealClosed,
+  HONOR_SCORE, VERIFIED_AFTER, ratingClosesAt, ratablePlayers, updateScores, revealIfDue, openRatings, revealClosed,
   startRatingJob, matchesToRate,
 };

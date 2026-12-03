@@ -1,10 +1,10 @@
 const express = require('express');
 const db = require('../db');
-const { conflict } = require('../errors');
+const { conflict, validation } = require('../errors');
 const { throwIfAny } = require('../validation');
 const { requireAuth } = require('../middleware/auth');
 const { lockMatch } = require('../services/matches');
-const { TAGS, ratingClosesAt, ratablePlayers, revealIfDue } = require('../services/ratings');
+const { HONOR_SCORE, ratingClosesAt, ratablePlayers, revealIfDue } = require('../services/ratings');
 
 const router = express.Router({ mergeParams: true });
 router.use(requireAuth);
@@ -17,44 +17,41 @@ async function assertPlayedIn(client, match, userId) {
     [match.id, userId]
   );
   if (rowCount === 0) throw conflict('NOT_IN_MATCH', 'You are not in this match.');
-  if (match.end_time > new Date()) throw conflict('MATCH_NOT_OVER', 'You can rate the players when the match is over.');
+  if (match.end_time > new Date()) throw conflict('MATCH_NOT_OVER', 'You can rate the match when the match is over.');
 }
 
 const isRevealed = async (client, matchId) =>
-  (await client.query('SELECT 1 FROM ratings WHERE match_id = $1 AND is_revealed LIMIT 1', [matchId])).rowCount > 0;
+  (await client.query('SELECT 1 FROM match_ratings WHERE match_id = $1 AND is_revealed LIMIT 1', [matchId])).rowCount > 0;
 
-/**
- * What this player gave and, after the reveal, what they received. Received ratings are summed up without names,
- * so that people can be honest.
- */
+/** What this player gave and, after the reveal, the results. Honors are counted without names. */
 async function ratingsFor(client, match, userId) {
   const revealed = await isRevealed(client, match.id);
   const closesAt = ratingClosesAt(match);
   const rows = async (sql, params) => (await client.query(sql, params)).rows;
-  const given = await rows(
-    'SELECT ratee_id AS player_id, score, feedback_tag AS tag FROM ratings WHERE match_id = $1 AND rater_id = $2',
-    [match.id, userId]
+  const ids = async (sql, params) => (await rows(sql, params)).map((r) => r.id);
+  const gave = (tag) => ids(
+    'SELECT ratee_id AS id FROM ratings WHERE match_id = $1 AND rater_id = $2 AND feedback_tag = $3', [match.id, userId, tag]
   );
-  const [received] = await rows(
-    `SELECT count(score)::int AS count, avg(score)::float AS average FROM ratings
-     WHERE match_id = $1 AND ratee_id = $2 AND is_revealed`,
-    [match.id, userId]
-  );
-  const tags = await rows(
-    `SELECT feedback_tag AS tag, count(*)::int AS n FROM ratings
-     WHERE match_id = $1 AND ratee_id = $2 AND is_revealed AND feedback_tag <> 'no_show' GROUP BY 1 ORDER BY 1`,
-    [match.id, userId]
-  );
-  const noShows = await rows(`SELECT user_id FROM match_participants WHERE match_id = $1 AND status = 'no_show'`, [match.id]);
+  const [mine] = await rows('SELECT score FROM match_ratings WHERE match_id = $1 AND user_id = $2', [match.id, userId]);
+  const given = { match_score: mine?.score ?? null, honors: await gave('honor'), no_shows: await gave('no_show') };
+  let results = null;
+  if (revealed) {
+    [results] = await rows(
+      `SELECT count(*)::int AS match_raters, avg(score)::float AS match_average,
+              (SELECT count(*)::int FROM ratings WHERE match_id = $1 AND ratee_id = $2 AND feedback_tag = 'honor') AS honors
+       FROM match_ratings WHERE match_id = $1`,
+      [match.id, userId]
+    );
+    results.no_shows = await ids(
+      `SELECT user_id AS id FROM match_participants WHERE match_id = $1 AND status = 'no_show'`, [match.id]
+    );
+  }
   return {
     status: revealed ? 'revealed' : (closesAt > new Date() ? 'open' : 'closed'),
     closes_at: closesAt,
     players: (await ratablePlayers(client, match.id)).filter((id) => id !== userId),
     given,
-    received: revealed
-      ? { ...received, tags: Object.fromEntries(tags.map((t) => [t.tag, t.n])) }
-      : null,
-    no_shows: noShows.map((r) => r.user_id),
+    results,
   };
 }
 
@@ -68,10 +65,10 @@ router.get('/', async (req, res) => {
   res.json({ ratings });
 });
 
-// PUT /api/v1/matches/:id/ratings { ratings: [{ player_id, score, tag }] }
-// Saves or changes ratings until they are revealed. Players left out keep the rating they had.
+// PUT /api/v1/matches/:id/ratings { match_score, honors: [player_id], no_shows: [player_id] }
+// Replaces what this player gave before. Possible until everything is revealed.
 router.put('/', async (req, res) => {
-  const list = req.body?.ratings;
+  const { match_score: score, honors = [], no_shows: noShows = [] } = req.body || {};
   const ratings = await db.withTransaction(async (client) => {
     const match = await lockMatch(client, req.params.id);
     await assertPlayedIn(client, match, req.user.id);
@@ -79,30 +76,35 @@ router.put('/', async (req, res) => {
       throw conflict('RATING_CLOSED', 'The ratings of this match are closed.');
     }
 
+    const others = (await ratablePlayers(client, match.id)).filter((id) => id !== req.user.id);
     const fields = {};
-    if (!Array.isArray(list) || list.length === 0) fields.ratings = 'Rate at least one player.';
-    else {
-      const others = (await ratablePlayers(client, match.id)).filter((id) => id !== req.user.id);
-      const seen = new Set();
-      for (const [i, r] of list.entries()) {
-        const tag = r?.tag ?? null;
-        if (!others.includes(r?.player_id) || seen.has(r.player_id)) fields[`ratings.${i}.player_id`] = 'Must be another player of this match, once.';
-        else if (tag !== null && !TAGS.includes(tag)) fields[`ratings.${i}.tag`] = `Must be one of: ${TAGS.join(', ')}.`;
-        else if (tag === 'no_show' ? r.score != null : !(Number.isInteger(r.score) && r.score >= 1 && r.score <= 5)) {
-          fields[`ratings.${i}.score`] = 'Must be 1 to 5, or left out for a no-show.';
-        }
-        seen.add(r?.player_id);
+    if (!(Number.isInteger(score) && score >= 1 && score <= 5)) fields.match_score = 'Must be 1 to 5.';
+    for (const [name, list] of Object.entries({ honors, no_shows: noShows })) {
+      if (!Array.isArray(list) || new Set(list).size !== list.length || !list.every((id) => others.includes(id))) {
+        fields[name] = 'Must be other players of this match.';
       }
     }
     throwIfAny(fields);
+    if (honors.some((id) => noShows.includes(id))) throw validation({ honors: "A player can't be honored and absent." });
 
-    for (const r of list) {
-      await client.query(
-        `INSERT INTO ratings (match_id, rater_id, ratee_id, score, feedback_tag) VALUES ($1, $2, $3, $4, $5)
-         ON CONFLICT (match_id, rater_id, ratee_id) DO UPDATE SET score = EXCLUDED.score, feedback_tag = EXCLUDED.feedback_tag`,
-        [match.id, req.user.id, r.player_id, r.score ?? null, r.tag ?? null]
-      );
-    }
+    await client.query(
+      `INSERT INTO match_ratings (match_id, user_id, score) VALUES ($1, $2, $3)
+       ON CONFLICT (match_id, user_id) DO UPDATE SET score = EXCLUDED.score`,
+      [match.id, req.user.id, score]
+    );
+    await client.query('DELETE FROM ratings WHERE match_id = $1 AND rater_id = $2', [match.id, req.user.id]);
+    await client.query(
+      `INSERT INTO ratings (match_id, rater_id, ratee_id, score, feedback_tag)
+       SELECT $1::uuid, $2::uuid, unnest($3::uuid[]), $5::int, 'honor'
+       UNION ALL SELECT $1::uuid, $2::uuid, unnest($4::uuid[]), NULL, 'no_show'`,
+      [match.id, req.user.id, honors, noShows, HONOR_SCORE]
+    );
+    // The invitation is done, so the app stops asking
+    await client.query(
+      `UPDATE notifications SET read_at = now()
+       WHERE user_id = $1 AND type = 'ratings_open' AND read_at IS NULL AND payload->>'match_id' = $2::text`,
+      [req.user.id, match.id]
+    );
     await revealIfDue(client, match);
     return ratingsFor(client, match, req.user.id);
   });

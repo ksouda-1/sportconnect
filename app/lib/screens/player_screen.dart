@@ -66,7 +66,7 @@ class ProfileSummary extends StatelessWidget {
   }
 }
 
-/// The reliability score, how much it is based on, and no-shows.
+/// The reliability score, how much it is based on, honors and no-shows.
 class _Score extends StatelessWidget {
   const _Score(this.reliability);
   final Reliability reliability;
@@ -85,6 +85,14 @@ class _Score extends StatelessWidget {
                 : context.t('reliability_based_on', {'n': r.ratedMatches}),
             style: const TextStyle(color: AppColors.inkSoft),
           ),
+          if (r.honors > 0) ...[
+            const SizedBox(height: 6),
+            Tag(
+              context.t(r.honors == 1 ? 'one_honor' : 'n_honors', {'n': r.honors}),
+              color: AppTagColor.action,
+              icon: Icons.workspace_premium,
+            ),
+          ],
           if (r.noShows > 0) ...[
             const SizedBox(height: 6),
             Tag(

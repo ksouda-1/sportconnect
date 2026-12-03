@@ -12,8 +12,8 @@ SWE497 Graduation Project I — Altınbaş University, Department of Software En
 
 Football only. Accounts, venues with auto-generated hourly slots, creating / joining / leaving /
 cancelling matches, `.edu.tr` campus verification with campus-only matches, player profiles
-(including KVKK data export and account deletion), in-app notifications, and ratings after a match with no-shows
-and a reliability score, in English and Turkish.
+(including KVKK data export and account deletion), in-app notifications, and match ratings with honor for
+players, no-shows and a reliability score, in English and Turkish.
 
 The venue admin dashboard, pricing and revenue reports are planned for Project II.
 

@@ -20,14 +20,17 @@ class FakeBackend {
   /// The match was played: open for ratings, or (revealed) with its results.
   bool played = false;
   bool revealed = false;
-  var given = <Map<String, dynamic>>[];
+  Map<String, dynamic> given = {'match_score': null, 'honors': [], 'no_shows': []};
+
+  /// There is an unread invitation to rate the match.
+  bool invited = false;
   Map<String, dynamic>? campus;
 
   Map<String, dynamic> get me => {
         'id': 'u1', 'full_name': 'Can Öztürk', 'email': 'can@example.com', 'district': 'Şişli',
         'position': 'defender', 'skill_level': 'advanced', 'campus': campus, 'edu_email': null,
         'member_since': '2026-10-01T10:00:00.000Z',
-        'reliability': {'score': 4, 'is_new': true, 'rated_matches': 0, 'no_shows': 0},
+        'reliability': {'score': 4, 'is_new': true, 'rated_matches': 0, 'no_shows': 0, 'honors': 0},
       };
 
   Map<String, dynamic> match({String status = 'open', bool campusOnly = false}) => {
@@ -64,7 +67,8 @@ class FakeBackend {
     if (forced != null) return _json(forced.$1, forced.$2);
     if (call == 'POST /matches/m1/join') joined = true;
     if (call == 'POST /matches/m1/leave') joined = false;
-    if (call == 'PUT /matches/m1/ratings') given = [...(jsonDecode(request.body)['ratings'] as List).cast()];
+    if (call == 'PUT /matches/m1/ratings') given = jsonDecode(request.body);
+    if (call == 'PUT /matches/m1/ratings' || call == 'POST /notifications/n2/read') invited = false;
     return switch (call) {
       'POST /auth/login' => _json(200, {'token': 'tok', 'user': me}),
       'POST /auth/register' => _json(201, {'token': 'tok', 'user': me}),
@@ -78,8 +82,7 @@ class FakeBackend {
             'closes_at': start.add(const Duration(hours: 25)).toIso8601String(),
             'players': ['h1', 'p3'],
             'given': given,
-            'received': revealed ? {'count': 2, 'average': 4.5, 'tags': {'on_time': 1, 'good_sportsmanship': 1}} : null,
-            'no_shows': revealed ? ['p3'] : [],
+            'results': revealed ? {'match_raters': 2, 'match_average': 4.5, 'honors': 3, 'no_shows': ['p3']} : null,
           },
         }),
       'POST /matches' => _json(201, {'match': match()}),
@@ -93,11 +96,12 @@ class FakeBackend {
             },
           ],
         }),
+      'POST /notifications/n2/read' => http.Response('', 204),
       'GET /users/h1' => _json(200, {
           'user': {
             'id': 'h1', 'full_name': 'Ali Yılmaz', 'district': null, 'position': 'goalkeeper', 'skill_level': null,
             'campus': null, 'member_since': '2026-10-01T10:00:00.000Z',
-            'reliability': {'score': 4.3, 'is_new': false, 'rated_matches': 5, 'no_shows': 1},
+            'reliability': {'score': 4.3, 'is_new': false, 'rated_matches': 5, 'no_shows': 1, 'honors': 12},
           },
         }),
       'GET /notifications' => _json(200, {
@@ -110,7 +114,7 @@ class FakeBackend {
               },
             },
             {
-              'id': 'n2', 'type': 'ratings_open', 'read_at': start.toIso8601String(), 'created_at': start.toIso8601String(),
+              'id': 'n2', 'type': 'ratings_open', 'read_at': invited ? null : start.toIso8601String(), 'created_at': start.toIso8601String(),
               'payload': {'match_id': 'm1', 'venue_name': 'Göztepe Spor Tesisleri', 'start_time': start.toIso8601String()},
             },
           ],
