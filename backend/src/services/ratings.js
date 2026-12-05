@@ -6,8 +6,9 @@
  * 1. When a match ends, its players get 24 hours to rate the match (1 to 5 stars), honor others and report who didn't come.
  * 2. Nobody sees anything until everyone has rated the match, or the 24 hours are over. Then all is revealed together.
  * 3. A player counts as a no-show when at least 2 players, and at least half of the others, say so.
- * 4. An honor counts as 5 stars. Players someone neither honored nor reported get a bit from that person's match
- *    rating: 4.5 for a 5-star match, 4 for a 4-star match. A worse match says nothing about its players.
+ * 4. Honors and good match ratings (4 or 5 stars) both count as 5 stars; only their weight differs: 1 for two or more
+ *    honors, 0.5 for one, 0.25 for a player nobody honored in a match someone liked. Always 5, because anything less
+ *    would pull a higher score down. A worse match says nothing about its players.
  * 5. The score of every player is worked out again from all the evidence about them.
  */
 const db = require('../db');
@@ -17,6 +18,7 @@ const { notify } = require('./notifications');
 const RATING_HOURS = 24;
 const HONOR_SCORE = 5;
 const GOOD_MATCH = 4;          // from this many stars, a match rating also counts for its players
+const GOOD_MATCH_WEIGHT = 0.25; // what that counts for a player nobody honored; an honor is 0.5, two or more are 1
 const VERIFIED_AFTER = 3;      // rated matches until a player is no longer a "new member" (BR-1.6)
 const REPEAT_DAYS = 14;        // what the same player gives the same player counts once in this time (BR-1.5)
 const NO_SHOW_CLAIMS = 2;      // BR-3.2, together with "at least half of the others"
@@ -45,18 +47,19 @@ async function ratablePlayers(client, matchId) {
 async function updateScores(client, userIds) {
   await client.query(
     `WITH evidence AS (
-       SELECT r.ratee_id AS user_id, avg(r.score)::float AS q, CASE WHEN count(*) >= 2 THEN 1 ELSE 0.5 END AS v, s.end_time AS at
+       SELECT r.ratee_id AS user_id, $5::float AS q, s.end_time AS at,
+              CASE count(*) FILTER (WHERE r.feedback_tag = 'honor') WHEN 0 THEN $6::float WHEN 1 THEN 0.5 ELSE 1 END AS v
        FROM ratings r JOIN matches m ON m.id = r.match_id JOIN venue_time_slots s ON s.id = m.venue_slot_id
        WHERE r.ratee_id = ANY($1) AND r.is_counted
        GROUP BY r.ratee_id, r.match_id, s.end_time
        UNION ALL
-       SELECT p.user_id, 1, 1, s.end_time
+       SELECT p.user_id, 1, s.end_time, 1
        FROM match_participants p JOIN matches m ON m.id = p.match_id JOIN venue_time_slots s ON s.id = m.venue_slot_id
        WHERE p.user_id = ANY($1) AND p.status = 'no_show'
        UNION ALL
-       SELECT user_id, 2, 0.5, left_at FROM match_participants WHERE user_id = ANY($1) AND status = 'left' AND left_late
+       SELECT user_id, 2, left_at, 0.5 FROM match_participants WHERE user_id = ANY($1) AND status = 'left' AND left_late
        UNION ALL
-       SELECT host_id, 2, 1, cancelled_at FROM matches WHERE host_id = ANY($1) AND cancelled_late
+       SELECT host_id, 2, cancelled_at, 1 FROM matches WHERE host_id = ANY($1) AND cancelled_late
      ), totals AS (
        SELECT user_id, sum(v) AS mass, sum(w * v * q) / sum(w * v) AS mean
        FROM (SELECT *, exp(-$4::float * extract(epoch FROM now() - at)::float / 86400) AS w FROM evidence) e
@@ -65,7 +68,7 @@ async function updateScores(client, userIds) {
      UPDATE users u SET reliability_score =
        COALESCE((SELECT ($2::float * $3::float + mass * mean) / ($3::float + mass) FROM totals t WHERE t.user_id = u.id), $2::float)
      WHERE u.id = ANY($1)`,
-    [userIds, PRIOR, PRIOR_WEIGHT, DECAY_PER_DAY]
+    [userIds, PRIOR, PRIOR_WEIGHT, DECAY_PER_DAY, HONOR_SCORE, GOOD_MATCH_WEIGHT]
   );
 }
 
@@ -98,7 +101,7 @@ async function revealIfDue(client, match) {
   );
   await client.query(
     `INSERT INTO ratings (match_id, rater_id, ratee_id, score)
-     SELECT $1, mr.user_id, p.user_id, (mr.score + $3::int) / 2.0
+     SELECT $1, mr.user_id, p.user_id, mr.score
      FROM match_ratings mr
      JOIN match_participants me ON me.match_id = mr.match_id AND me.user_id = mr.user_id AND me.status = 'confirmed'
      JOIN match_participants p ON p.match_id = mr.match_id AND p.user_id <> mr.user_id AND p.status = 'confirmed'
@@ -107,7 +110,8 @@ async function revealIfDue(client, match) {
     [match.id, players, GOOD_MATCH]
   );
   await client.query('UPDATE match_ratings SET is_revealed = TRUE WHERE match_id = $1', [match.id]);
-  // It counts unless the player turned out to be a no-show, or the same rater already counted for them recently
+  // It counts unless the player turned out to be a no-show, or the same rater already counted for them recently.
+  // Only another honor can stand in the way of an honor.
   await client.query(
     `UPDATE ratings r SET is_revealed = TRUE, is_counted = (
          r.score IS NOT NULL
@@ -116,6 +120,7 @@ async function revealIfDue(client, match) {
          AND NOT EXISTS (
            SELECT 1 FROM ratings o JOIN matches m ON m.id = o.match_id JOIN venue_time_slots s ON s.id = m.venue_slot_id
            WHERE o.rater_id = r.rater_id AND o.ratee_id = r.ratee_id AND o.is_counted
+             AND (r.feedback_tag IS NULL OR o.feedback_tag = 'honor')
              AND s.end_time > $2::timestamptz - make_interval(days => $3)
              AND s.end_time < $2::timestamptz + make_interval(days => $3)))
      WHERE r.match_id = $1`,
