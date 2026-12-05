@@ -26,6 +26,9 @@ async function ensureDatabase(dbConfig) {
 
 async function resetDatabase({ demo = true, quiet = false } = {}) {
   const config = require('../src/config');
+  if (config.db.connectionString) {
+    throw new Error('db:reset deletes everything, so it only runs on a local database. Remove DATABASE_URL from .env.');
+  }
   await ensureDatabase(config.db);
 
   const client = new Client(config.db);

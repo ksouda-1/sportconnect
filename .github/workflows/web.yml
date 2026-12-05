@@ -1,0 +1,48 @@
+# Builds the Flutter web app and publishes it on GitHub Pages: https://ksouda-1.github.io/sportconnect/
+# The API address comes from the repository variable API_URL (Settings → Secrets and variables → Actions → Variables).
+name: Web app
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/web.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build
+        run: flutter build web --release --base-href /sportconnect/ --dart-define=API_URL=${{ vars.API_URL }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

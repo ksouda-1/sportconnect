@@ -35,5 +35,8 @@
     ],
     "globalSetup": "<rootDir>/tests/global-setup.js",
     "testTimeout": 20000
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

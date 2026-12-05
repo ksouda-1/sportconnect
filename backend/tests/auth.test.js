@@ -83,7 +83,7 @@ describe('login (FR-1.6, 1.7)', () => {
     expect(locked.body.error.code).toBe('ACCOUNT_LOCKED');
     const minutes = (new Date(locked.body.error.locked_until) - Date.now()) / 60e3;
     expect(minutes).toBeGreaterThan(14);
-    expect(minutes).toBeLessThanOrEqual(15);
+    expect(minutes).toBeLessThanOrEqual(15.01); // the database and Node clocks can differ by a few ms
 
     // After the lock expires, the right password works again
     await db.query(`UPDATE users SET locked_until = now() - interval '1 second' WHERE id = $1`, [user.id]);

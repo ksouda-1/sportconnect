@@ -38,6 +38,16 @@ them, so they are **not in git**. To show them, put the files named in `db/seed.
 `npm test` runs the Jest + Supertest suite against a separate database, `sportconnect_test`
 (set `TEST_DB_NAME` to change it), which it rebuilds before every run.
 
+## Public beta
+
+The beta runs on free plans: the database on [Neon](https://neon.tech), the API on [Render](https://render.com) (`render.yaml`), and the web app on GitHub Pages (`.github/workflows/web.yml`, at https://ksouda-1.github.io/sportconnect/).
+
+- On first start, the API builds the tables and venues if the database is empty. It never touches a database that already has tables.
+- With `SAMPLE_MATCHES=true`, it keeps at least 5 upcoming sample matches. The sample players get a random password that is never kept, so nobody can log in as them.
+- Pitch photos are not deployed, so venues show without photos.
+- Render's free plan sleeps after 15 minutes without visits, so the first request after that takes about a minute.
+- `db:reset` and `db:samples` refuse to run when `DATABASE_URL` is set.
+
 ## Conventions
 
 - Base path: `/api/v1`. Send `Authorization: Bearer <token>` on routes marked 🔒. Tokens last 7 days.
