@@ -30,8 +30,8 @@ All use the password `Demo1234!`.
 ### Pitch photos
 
 The seeded pitches are real, but nothing is booked with them: this is a demo. Their photos belong to the people who took
-them, so they are **not in git**. To show them, put the files named in `db/seed.sql` (column `photo`) in
-`backend/venue-photos/`. Without them the app draws a pitch. Ask for permission before putting photos online.
+them and are published with their permission; the app shows each one's credit (`photo_credit` in `db/seed.sql`).
+The files are in `backend/venue-photos/`. A venue without a photo file gets a drawn pitch.
 
 ### Tests
 
@@ -44,7 +44,7 @@ The beta runs on free plans: the database on [Neon](https://neon.tech), the API 
 
 - On first start, the API builds the tables and venues if the database is empty. It never touches a database that already has tables.
 - With `SAMPLE_MATCHES=true`, it keeps at least 5 upcoming sample matches. The sample players get a random password that is never kept, so nobody can log in as them.
-- Pitch photos are not deployed, so venues show without photos.
+- Pitch photos are deployed with the API, with their credits.
 - Render's free plan sleeps after 15 minutes without visits, so the first request after that takes about a minute.
 - `db:reset` and `db:samples` refuse to run when `DATABASE_URL` is set.
 

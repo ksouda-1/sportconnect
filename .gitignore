@@ -17,5 +17,5 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Real pitch photos: other people's work, used locally only (see backend/README.md)
-backend/venue-photos/*.jpg
+# Neon CLI link (project and branch)
+.neon
