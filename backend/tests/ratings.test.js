@@ -143,8 +143,8 @@ describe('reveal (FR-2.17, TC-RATE-02)', () => {
     await endedAgo(match, 24);
     await revealClosed();
     expect(await score(honored)).toBeCloseTo(4.25, 2);  // (12 + 5) / 4
-    expect(await score(skipped)).toBeCloseTo(4.13, 1);  // (12 + 4.5) / 4
-    expect(await score(reported)).toBeCloseTo(4.07, 2); // one report is not enough; B's 4.5 counts: (12 + 0.5 × 4.5) / 3.5
+    expect(await score(skipped)).toBeCloseTo(4.08, 2);  // (12 + 0.25 × 5) / 3.25
+    expect(await score(reported)).toBeCloseTo(4.08, 2); // one report is not enough; B liked the match
     expect((await ratingsOf(a, match)).given).toEqual({ match_score: 5, honors: [honored], no_shows: [reported] });
   });
 });
@@ -157,7 +157,7 @@ describe('no-shows (FR-2.20, TC-RATE-04)', () => {
     const raters = [viewer.id, ...ids.slice(1)];
     await rate(viewer, match, 3, [], [ids[0]]);
     await insertRatings(match, raters.slice(1, claims), ids[0], null, 'no_show');
-    await insertRatings(match, raters.slice(claims), ids[0], 5);
+    await insertRatings(match, raters.slice(claims), ids[0], 5, 'honor');
     await endedAgo(match, 24);
     await revealClosed();
     expect((await reliability(viewer, ids[0])).no_shows).toBe(expected ? 1 : 0);
@@ -180,13 +180,14 @@ describe('no-shows (FR-2.20, TC-RATE-04)', () => {
 });
 
 describe('reliability score (BR-1.2 to 1.6, TC-RATE-03)', () => {
-  /** A player with these match results: 1 to 5 stars from 2 players, or 'no_show'. */
+  /** A player with these match results, each from 2 players: 'honor', 'no_show' or the stars of a good match. */
   async function playerWith(results) {
     const [player] = await quickUsers(1);
     for (const r of results) {
       const raters = await quickUsers(2);
       const match = await playedMatch([player, ...raters], 0);
-      await insertRatings(match, raters, player, r === 'no_show' ? null : r, r === 'no_show' ? r : null);
+      const tag = typeof r === 'string' ? r : null;
+      await insertRatings(match, raters, player, r === 'honor' ? 5 : (tag ? null : r), tag);
       await endedAgo(match, 24);
     }
     await revealClosed();
@@ -196,24 +197,46 @@ describe('reliability score (BR-1.2 to 1.6, TC-RATE-03)', () => {
   test.each([
     ['no evidence', [], 4],
     ['one no-show', ['no_show'], 3.25],
-    ['three matches with 5 stars', [5, 5, 5], 4.5],
-    ['three matches with 2 stars', [2, 2, 2], 3],
-    ['five matches with 5 stars, then a no-show', [5, 5, 5, 5, 5, 'no_show'], 4.22],
+    ['one good match without an honor', [4], 4.08],
+    ['honored in three matches', ['honor', 'honor', 'honor'], 4.5],
+    ['honored in five matches, then a no-show', ['honor', 'honor', 'honor', 'honor', 'honor', 'no_show'], 4.22],
   ])('worked example: %s', async (_, results, expected) => {
     expect(Math.abs(await score(await playerWith(results)) - expected)).toBeLessThanOrEqual(0.011);
   });
 
+  test.each([
+    ['a new player', []],
+    ['a player with a high score', ['honor', 'honor', 'honor']],
+    ['a player who missed a match', ['no_show']],
+  ])('a good match without an honor raises the score of %s', async (_, results) => {
+    const before = await playerWith(results);
+    expect(await score(await playerWith([...results, 4]))).toBeGreaterThan(await score(before));
+  });
+
+  test('a good match does not use up a later honor; an honor does', async () => {
+    const [player, rater] = await quickUsers(2);
+    const counted = [];
+    for (const [tag, daysAgo] of [[null, 12], ['honor', 8], [null, 5], ['honor', 2]]) {
+      const match = await playedMatch([player, rater]);
+      await insertRatings(match, [rater], player, 5, tag);
+      await endedAgo(match, daysAgo * 24);
+      await revealClosed();
+      counted.push((await db.query('SELECT is_counted FROM ratings WHERE match_id = $1', [match])).rows[0].is_counted);
+    }
+    expect(counted).toEqual([true, true, false, false]);
+  });
+
   test('"new" ends after 3 rated matches; no-shows do not count for it', async () => {
     const viewer = await registerUser();
-    expect(await reliability(viewer, await playerWith([5, 5, 'no_show']))).toMatchObject({ is_new: true, rated_matches: 2, no_shows: 1 });
-    expect(await reliability(viewer, await playerWith([5, 5, 5]))).toEqual({ score: 4.5, is_new: false, rated_matches: 3, no_shows: 0, honors: 0 });
+    expect(await reliability(viewer, await playerWith(['honor', 'honor', 'no_show']))).toMatchObject({ is_new: true, rated_matches: 2, no_shows: 1 });
+    expect(await reliability(viewer, await playerWith(['honor', 'honor', 'honor']))).toEqual({ score: 4.5, is_new: false, rated_matches: 3, no_shows: 0, honors: 6 });
   });
 
   test('old evidence counts less than new evidence', async () => {
     const [player, r1, r2] = await quickUsers(3);
-    for (const [stars, days] of [[1, 400], [5, 2]]) {
+    for (const [tag, days] of [['no_show', 400], ['honor', 2]]) {
       const match = await playedMatch([player, r1, r2]);
-      await insertRatings(match, [r1, r2], player, stars);
+      await insertRatings(match, [r1, r2], player, tag === 'honor' ? 5 : null, tag);
       await endedAgo(match, days * 24);
       await revealClosed();
     }
@@ -225,7 +248,7 @@ describe('reliability score (BR-1.2 to 1.6, TC-RATE-03)', () => {
     const matches = [];
     for (const daysAgo of [20, 10, 3]) {
       const match = await playedMatch([player, rater]);
-      await insertRatings(match, [rater], player, 1);
+      await insertRatings(match, [rater], player, 5, 'honor');
       await endedAgo(match, daysAgo * 24);
       matches.push(match);
     }

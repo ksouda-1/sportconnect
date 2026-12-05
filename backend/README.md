@@ -119,12 +119,14 @@ Rules (in `src/services/ratings.js`; from SRS v2.1 BR-1 to BR-3, with honor in p
   hidden until everyone has rated the match or the 24 hours are over, and can't be changed after that. A job checks
   this every 5 minutes.
 - A player is a **no-show** when at least 2 players, and at least half of the others, say so. It replaces their honors.
-- An opinion can only help a player. An **honor** counts as 5 stars. Players you neither honor nor report get a bit from
-  your match rating: 4.5 stars for a 5-star match, 4 for a 4-star match, and nothing for a worse one.
-- The **reliability score** starts at 4.0, which weighs as much as 3 matches. Evidence: the average of a match as above
-  (weight 1, or 0.5 from a single rater), a no-show (1 star, weight 1), leaving within 4 hours of kickoff (2 stars,
-  weight 0.5) and cancelling within 6 hours (2 stars, weight 1). Old evidence slowly counts less.
-- What the same player gives the same player counts once in 14 days.
+- An opinion can never lower a score. An **honor** counts as 5 stars. Players you neither honor nor report get a small
+  boost if you gave the match 4 or 5 stars: also 5 stars, but with less weight. A worse match changes nothing for them.
+- The **reliability score** starts at 4.0, which weighs as much as 3 matches. Evidence: a match as above
+  (5 stars; weight 1 for two or more honors, 0.5 for one, 0.25 for only good match ratings), a no-show (1 star,
+  weight 1), leaving within 4 hours of kickoff (2 stars, weight 0.5) and cancelling within 6 hours (2 stars, weight 1).
+  Old evidence slowly counts less.
+- Honors from the same player for the same player count once in 14 days. So does a good match rating, which also
+  doesn't count within 14 days of their honor.
 
 Errors: `MATCH_NOT_OVER`, `NOT_IN_MATCH`, `MATCH_CANCELLED`, `RATING_CLOSED`.
 
