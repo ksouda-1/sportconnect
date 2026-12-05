@@ -1,16 +1,25 @@
 const app = require('./src/app');
 const config = require('./src/config');
-const db = require('./src/db');
+const { setUpEmptyDatabase } = require('./src/services/setup');
 const { startSlotJob } = require('./src/services/slots');
 const { startRatingJob } = require('./src/services/ratings');
+const { startSampleJob } = require('./src/services/samples');
 
-db.query('SELECT 1')
-  .then(() => console.log(`✅ Connected to PostgreSQL database: ${config.db.database}`))
-  .catch((err) => console.error('❌ Database connection failed:', err.message));
+async function start() {
+  try {
+    if (await setUpEmptyDatabase()) console.log('🆕 Empty database: tables and venues created');
+    console.log('✅ Connected to PostgreSQL');
+  } catch (err) {
+    console.error('❌ Database connection failed:', err.message);
+  }
 
-startSlotJob();
-startRatingJob();
+  startSlotJob();
+  startRatingJob();
+  if (config.sampleMatches) startSampleJob();
 
-app.listen(config.port, () => {
-  console.log(`🚀 SportConnect API running on http://localhost:${config.port}/api/v1`);
-});
+  app.listen(config.port, () => {
+    console.log(`🚀 SportConnect API running on ${config.publicApiUrl}/api/v1`);
+  });
+}
+
+start();
