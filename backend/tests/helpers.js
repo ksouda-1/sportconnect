@@ -40,11 +40,12 @@ async function verifyStudent(userId, domain = 'altinbas.edu.tr') {
 /**
  * Create a 60-minute slot starting `hoursFromNow` hours from now (negative = already started).
  * Each slot gets its own throwaway venue, so test slots never clash with generated ones.
+ * Its opening hours are 00:00–01:00 so the slot job (run by the sample-match tests) adds only a few slots there.
  */
 async function createSlot({ hoursFromNow = 48, formats = ['5v5', '7v7', '11v11'], price = 1200 } = {}) {
   const venue = (await db.query(
     `INSERT INTO venues (name, district, address, formats, base_price_per_hour, open_hour, close_hour)
-     VALUES ('Test Arena', 'Testköy', 'Test address', $1, $2, 0, 24) RETURNING id`,
+     VALUES ('Test Arena', 'Testköy', 'Test address', $1, $2, 0, 1) RETURNING id`,
     [formats, price]
   )).rows[0];
   const start = new Date(Date.now() + hoursFromNow * 3600e3);

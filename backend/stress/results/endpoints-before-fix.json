@@ -1,0 +1,11 @@
+{
+  "note": "Before the photo-check fix (photoUrl checked the disk for every match). 50 at once, 10 s each, 36 matches in the list.",
+  "connections": 50,
+  "endpoints": [
+    { "path": "/health", "requests_per_second": 3631, "p50": 12, "p99": 26, "errors": 0 },
+    { "path": "/api/v1/venues", "requests_per_second": 838, "p50": 57, "p99": 98, "errors": 0 },
+    { "path": "/api/v1/matches", "requests_per_second": 108, "p50": 440, "p99": 816, "errors": 0 },
+    { "path": "/api/v1/matches/:id", "requests_per_second": 765, "p50": 60, "p99": 87, "errors": 0 },
+    { "path": "/api/v1/me/matches?scope=upcoming", "requests_per_second": 819, "p50": 64, "p99": 102, "errors": 0 }
+  ]
+}

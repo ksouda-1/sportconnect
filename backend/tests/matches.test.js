@@ -301,11 +301,19 @@ test('venues have contact details; a photo only when the file is on this compute
   expect(venues).toContainEqual(expect.objectContaining({ name: 'Vezirspor', phone: '(0216) 321 91 90', is_estimate: false }));
   const { id } = venues.find((v) => v.name === 'Vezirspor');
 
+  const { forgetPhotos } = require('../src/services/venuePhotos');
   const exists = jest.spyOn(require('fs'), 'existsSync').mockReturnValue(false);
+  forgetPhotos();
   const without = (await api().get(`/api/v1/venues/${id}`)).body.venue;
   exists.mockReturnValue(true);
+  forgetPhotos();
   const withPhoto = (await api().get(`/api/v1/venues/${id}`)).body.venue;
+  const checks = exists.mock.calls.length;
+  await api().get(`/api/v1/venues/${id}`);
+  const checksAfter = exists.mock.calls.length;
   exists.mockRestore();
+  forgetPhotos();
+  expect(checksAfter).toBe(checks); // remembered, not checked again
   expect(without).toMatchObject({ photo_url: null, photo_credit: null });
   expect(withPhoto.photo_url).toMatch(/\/venue-photos\/vezirspor\.jpg$/);
   expect(withPhoto.photo_credit).toBe('vezirspor.com.tr');

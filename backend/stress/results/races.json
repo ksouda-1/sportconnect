@@ -1,0 +1,179 @@
+{
+  "started": "2026-12-06T21:59:52.377Z",
+  "scenarios": [
+    {
+      "name": "last_spot_rush",
+      "players": 200,
+      "rounds": [
+        {
+          "joined": 11,
+          "in_db": 12,
+          "max": 12,
+          "status": "full",
+          "outcomes": {
+            "200": 11,
+            "409 MATCH_FULL": 189
+          },
+          "slowest_ms": 973
+        },
+        {
+          "joined": 11,
+          "in_db": 12,
+          "max": 12,
+          "status": "full",
+          "outcomes": {
+            "200": 11,
+            "409 MATCH_FULL": 189
+          },
+          "slowest_ms": 902
+        },
+        {
+          "joined": 11,
+          "in_db": 12,
+          "max": 12,
+          "status": "full",
+          "outcomes": {
+            "200": 11,
+            "409 MATCH_FULL": 189
+          },
+          "slowest_ms": 1061
+        },
+        {
+          "joined": 11,
+          "in_db": 12,
+          "max": 12,
+          "status": "full",
+          "outcomes": {
+            "200": 11,
+            "409 MATCH_FULL": 189
+          },
+          "slowest_ms": 955
+        },
+        {
+          "joined": 11,
+          "in_db": 12,
+          "max": 12,
+          "status": "full",
+          "outcomes": {
+            "200": 11,
+            "409 MATCH_FULL": 189
+          },
+          "slowest_ms": 1029
+        }
+      ]
+    },
+    {
+      "name": "same_pitch_hour",
+      "hosts": 100,
+      "rounds": [
+        {
+          "created": 1,
+          "active_in_db": 1,
+          "outcomes": {
+            "201": 1,
+            "409 SLOT_UNAVAILABLE": 99
+          }
+        },
+        {
+          "created": 1,
+          "active_in_db": 1,
+          "outcomes": {
+            "201": 1,
+            "409 SLOT_UNAVAILABLE": 99
+          }
+        },
+        {
+          "created": 1,
+          "active_in_db": 1,
+          "outcomes": {
+            "201": 1,
+            "409 SLOT_UNAVAILABLE": 99
+          }
+        },
+        {
+          "created": 1,
+          "active_in_db": 1,
+          "outcomes": {
+            "201": 1,
+            "409 SLOT_UNAVAILABLE": 99
+          }
+        },
+        {
+          "created": 1,
+          "active_in_db": 1,
+          "outcomes": {
+            "201": 1,
+            "409 SLOT_UNAVAILABLE": 99
+          }
+        }
+      ]
+    },
+    {
+      "name": "same_player_same_hour",
+      "matches": 5,
+      "rounds": [
+        {
+          "matches": 5,
+          "joined": 1,
+          "in_db": 1,
+          "outcomes": {
+            "200": 1,
+            "409 SCHEDULE_CONFLICT": 4
+          }
+        },
+        {
+          "matches": 5,
+          "joined": 1,
+          "in_db": 1,
+          "outcomes": {
+            "200": 1,
+            "409 SCHEDULE_CONFLICT": 4
+          }
+        },
+        {
+          "matches": 5,
+          "joined": 1,
+          "in_db": 1,
+          "outcomes": {
+            "200": 1,
+            "409 SCHEDULE_CONFLICT": 4
+          }
+        },
+        {
+          "matches": 5,
+          "joined": 1,
+          "in_db": 1,
+          "outcomes": {
+            "200": 1,
+            "409 SCHEDULE_CONFLICT": 4
+          }
+        },
+        {
+          "matches": 5,
+          "joined": 1,
+          "in_db": 1,
+          "outcomes": {
+            "200": 1,
+            "409 SCHEDULE_CONFLICT": 4
+          }
+        }
+      ]
+    },
+    {
+      "name": "join_leave_churn",
+      "players": 40,
+      "seconds": 15,
+      "requests": 2786,
+      "max_seen": 12,
+      "samples": 607,
+      "final": 1,
+      "status": "open",
+      "outcomes": {
+        "200": 770,
+        "409 MATCH_FULL": 1008,
+        "409 NOT_IN_MATCH": 1008
+      }
+    }
+  ],
+  "failures": 0
+}

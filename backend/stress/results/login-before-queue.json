@@ -1,0 +1,11 @@
+{
+  "note": "After the photo fix, before the one-at-a-time password queue. 15 s per step. 'browsing_after' ran right after the rush and found the server still busy with logins that had already timed out.",
+  "login": [
+    { "connections": 1, "requests_per_second": 2, "p50": 444, "p99": 1372, "error_rate": 0 },
+    { "connections": 5, "requests_per_second": 2, "p50": 2161, "p99": 3040, "error_rate": 0 },
+    { "connections": 20, "requests_per_second": 1, "p50": 6697, "p99": 6800, "error_rate": 60 },
+    { "connections": 50, "requests_per_second": 0, "error_rate": 100 }
+  ],
+  "browsing_during_login": { "requests_per_second": 0, "error_rate": 100 },
+  "browsing_after": { "requests_per_second": 0, "error_rate": 100 }
+}
