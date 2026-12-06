@@ -336,6 +336,7 @@ const strings = <String, (String, String)>{
   // Errors: 'err_' + the API's error code
   'err_NETWORK': ("Can't reach the server. Check your connection and try again.", 'Sunucuya ulaşılamıyor. Bağlantını kontrol edip tekrar dene.'),
   'err_SERVER_ERROR': ('Something went wrong on our side. Try again.', 'Bizim tarafımızda bir sorun oluştu. Tekrar dene.'),
+  'err_SERVER_BUSY': ('Lots of people are signing in right now. Try again in a few seconds.', 'Şu an çok fazla kişi giriş yapıyor. Birkaç saniye sonra tekrar dene.'),
   'err_VALIDATION_ERROR': ('Check the highlighted fields.', 'İşaretli alanları kontrol et.'),
   'err_NOT_FOUND': ('This no longer exists.', 'Bu artık mevcut değil.'),
   'err_UNAUTHORIZED': ('Log in to continue.', 'Devam etmek için giriş yap.'),

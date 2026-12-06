@@ -1,0 +1,24 @@
+{
+  "started": "2026-12-06T22:37:26.420Z",
+  "url": "https://sportconnect-api.onrender.com",
+  "connections": 20,
+  "seconds": 30,
+  "paths": [
+    "/api/v1/matches",
+    "/api/v1/venues",
+    "/health"
+  ],
+  "requests_per_second": 51,
+  "total": 1531,
+  "latency_ms": {
+    "p50": 364,
+    "p90": 401,
+    "p99": 1256,
+    "max": 1877
+  },
+  "errors": 0,
+  "non_2xx": 0,
+  "status_codes": {
+    "200": 1531
+  }
+}

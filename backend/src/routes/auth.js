@@ -1,5 +1,5 @@
 const express = require('express');
-const bcrypt = require('bcryptjs');
+const { hashPassword, checkPassword } = require('../services/passwords');
 const jwt = require('jsonwebtoken');
 const db = require('../db');
 const config = require('../config');
@@ -33,7 +33,7 @@ router.post('/register', async (req, res) => {
   const existing = await db.query('SELECT 1 FROM users WHERE email = $1', [normalized]);
   if (existing.rowCount > 0) throw conflict('EMAIL_TAKEN', 'This email is already registered.');
 
-  const passwordHash = await bcrypt.hash(password, config.bcryptRounds);
+  const passwordHash = await hashPassword(password);
   const { rows } = await db.query(
     `INSERT INTO users (email, password_hash, full_name, district, privacy_accepted_at)
      VALUES ($1, $2, $3, $4, now())
@@ -66,7 +66,7 @@ router.post('/login', async (req, res) => {
     throw err;
   }
 
-  const ok = await bcrypt.compare(password, user.password_hash);
+  const ok = await checkPassword(password, user.password_hash);
   if (!ok) {
     const windowStart = Date.now() - LOCK_MINUTES * 60 * 1000;
     const recent = user.last_failed_login_at && user.last_failed_login_at.getTime() > windowStart;

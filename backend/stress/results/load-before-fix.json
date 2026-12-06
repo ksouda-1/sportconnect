@@ -1,0 +1,164 @@
+{
+  "started": "2026-12-06T22:01:00.349Z",
+  "step_seconds": 15,
+  "browsing": [
+    {
+      "connections": 10,
+      "requests_per_second": 292,
+      "latency_ms": {
+        "p50": 29,
+        "p90": 66,
+        "p99": 94,
+        "max": 452
+      },
+      "total": 4374,
+      "errors": 0,
+      "non_2xx": 0,
+      "error_rate": 0
+    },
+    {
+      "connections": 50,
+      "requests_per_second": 305,
+      "latency_ms": {
+        "p50": 151,
+        "p90": 276,
+        "p99": 378,
+        "max": 512
+      },
+      "total": 4582,
+      "errors": 0,
+      "non_2xx": 0,
+      "error_rate": 0
+    },
+    {
+      "connections": 100,
+      "requests_per_second": 299,
+      "latency_ms": {
+        "p50": 268,
+        "p90": 691,
+        "p99": 880,
+        "max": 1106
+      },
+      "total": 4483,
+      "errors": 0,
+      "non_2xx": 0,
+      "error_rate": 0
+    },
+    {
+      "connections": 250,
+      "requests_per_second": 280,
+      "latency_ms": {
+        "p50": 445,
+        "p90": 1899,
+        "p99": 2359,
+        "max": 2491
+      },
+      "total": 4200,
+      "errors": 0,
+      "non_2xx": 0,
+      "error_rate": 0
+    },
+    {
+      "connections": 500,
+      "requests_per_second": 276,
+      "latency_ms": {
+        "p50": 1613,
+        "p90": 4099,
+        "p99": 5457,
+        "max": 6047
+      },
+      "total": 4146,
+      "errors": 175,
+      "non_2xx": 0,
+      "error_rate": 4.05
+    }
+  ],
+  "login": [
+    {
+      "connections": 1,
+      "requests_per_second": 2833,
+      "latency_ms": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 1512
+      },
+      "total": 42492,
+      "errors": 0,
+      "non_2xx": 42492,
+      "error_rate": 100
+    },
+    {
+      "connections": 5,
+      "requests_per_second": 5146,
+      "latency_ms": {
+        "p50": 0,
+        "p90": 1,
+        "p99": 5,
+        "max": 12
+      },
+      "total": 77179,
+      "errors": 0,
+      "non_2xx": 77179,
+      "error_rate": 100
+    },
+    {
+      "connections": 20,
+      "requests_per_second": 5460,
+      "latency_ms": {
+        "p50": 3,
+        "p90": 5,
+        "p99": 11,
+        "max": 26
+      },
+      "total": 81901,
+      "errors": 0,
+      "non_2xx": 81901,
+      "error_rate": 100
+    },
+    {
+      "connections": 50,
+      "requests_per_second": 5407,
+      "latency_ms": {
+        "p50": 8,
+        "p90": 14,
+        "p99": 23,
+        "max": 41
+      },
+      "total": 81093,
+      "errors": 0,
+      "non_2xx": 81093,
+      "error_rate": 100
+    }
+  ],
+  "browsing_during_login": {
+    "during": {
+      "connections": 20,
+      "requests_per_second": 2732,
+      "latency_ms": {
+        "p50": 6,
+        "p90": 11,
+        "p99": 19,
+        "max": 43
+      },
+      "total": 40968,
+      "errors": 0,
+      "non_2xx": 40968,
+      "error_rate": 100
+    },
+    "alone": {
+      "connections": 20,
+      "requests_per_second": 5215,
+      "latency_ms": {
+        "p50": 3,
+        "p90": 6,
+        "p99": 12,
+        "max": 24
+      },
+      "total": 78210,
+      "errors": 0,
+      "non_2xx": 78210,
+      "error_rate": 100
+    }
+  }
+}

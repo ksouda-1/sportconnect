@@ -1,0 +1,42 @@
+{
+  "started": "2026-12-06T22:07:05.615Z",
+  "connections": 50,
+  "matches_in_list": 36,
+  "endpoints": [
+    {
+      "path": "/health",
+      "requests_per_second": 3096,
+      "p50": 15,
+      "p99": 34,
+      "errors": 0
+    },
+    {
+      "path": "/api/v1/venues",
+      "requests_per_second": 2292,
+      "p50": 21,
+      "p99": 36,
+      "errors": 0
+    },
+    {
+      "path": "/api/v1/matches",
+      "requests_per_second": 657,
+      "p50": 73,
+      "p99": 108,
+      "errors": 0
+    },
+    {
+      "path": "/api/v1/matches/:id",
+      "requests_per_second": 1322,
+      "p50": 36,
+      "p99": 57,
+      "errors": 0
+    },
+    {
+      "path": "/api/v1/me/matches?scope=upcoming",
+      "requests_per_second": 767,
+      "p50": 68,
+      "p99": 93,
+      "errors": 0
+    }
+  ]
+}

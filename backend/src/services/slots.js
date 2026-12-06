@@ -18,7 +18,7 @@ async function generateSlots(days = config.slotDaysAhead) {
                AT TIME ZONE $2) AS start_time
      ) s
      WHERE s.start_time > now()
-     ON CONFLICT (venue_id, start_time) DO NOTHING`,
+     ON CONFLICT DO NOTHING -- the hour is there already, or it overlaps a slot that isn't on the hour`,
     [days, config.timeZone]
   );
   return result.rowCount;

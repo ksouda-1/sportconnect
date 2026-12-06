@@ -1,0 +1,216 @@
+{
+  "started": "2026-12-06T22:12:31.946Z",
+  "step_seconds": 15,
+  "browsing": [
+    {
+      "connections": 10,
+      "requests_per_second": 918,
+      "latency_ms": {
+        "p50": 10,
+        "p90": 16,
+        "p99": 23,
+        "max": 153
+      },
+      "total": 13765,
+      "errors": 0,
+      "non_2xx": 0,
+      "status_codes": {
+        "200": 13765
+      },
+      "error_rate": 0
+    },
+    {
+      "connections": 50,
+      "requests_per_second": 961,
+      "latency_ms": {
+        "p50": 50,
+        "p90": 82,
+        "p99": 103,
+        "max": 135
+      },
+      "total": 14410,
+      "errors": 0,
+      "non_2xx": 0,
+      "status_codes": {
+        "200": 14410
+      },
+      "error_rate": 0
+    },
+    {
+      "connections": 100,
+      "requests_per_second": 986,
+      "latency_ms": {
+        "p50": 95,
+        "p90": 170,
+        "p99": 217,
+        "max": 262
+      },
+      "total": 14789,
+      "errors": 0,
+      "non_2xx": 0,
+      "status_codes": {
+        "200": 14789
+      },
+      "error_rate": 0
+    },
+    {
+      "connections": 250,
+      "requests_per_second": 950,
+      "latency_ms": {
+        "p50": 249,
+        "p90": 394,
+        "p99": 504,
+        "max": 630
+      },
+      "total": 14245,
+      "errors": 0,
+      "non_2xx": 0,
+      "status_codes": {
+        "200": 14245
+      },
+      "error_rate": 0
+    },
+    {
+      "connections": 500,
+      "requests_per_second": 919,
+      "latency_ms": {
+        "p50": 536,
+        "p90": 792,
+        "p99": 1088,
+        "max": 1312
+      },
+      "total": 13780,
+      "errors": 0,
+      "non_2xx": 0,
+      "status_codes": {
+        "200": 13780
+      },
+      "error_rate": 0
+    },
+    {
+      "connections": 1000,
+      "requests_per_second": 837,
+      "latency_ms": {
+        "p50": 1171,
+        "p90": 1699,
+        "p99": 2471,
+        "max": 2616
+      },
+      "total": 12549,
+      "errors": 0,
+      "non_2xx": 0,
+      "status_codes": {
+        "200": 12549
+      },
+      "error_rate": 0
+    }
+  ],
+  "login": [
+    {
+      "connections": 1,
+      "requests_per_second": 2,
+      "latency_ms": {
+        "p50": 440,
+        "p90": 465,
+        "p99": 1312,
+        "max": 1312
+      },
+      "total": 31,
+      "errors": 0,
+      "non_2xx": 0,
+      "status_codes": {
+        "200": 31
+      },
+      "error_rate": 0
+    },
+    {
+      "connections": 5,
+      "requests_per_second": 2,
+      "latency_ms": {
+        "p50": 2143,
+        "p90": 2172,
+        "p99": 2966,
+        "max": 2966
+      },
+      "total": 34,
+      "errors": 0,
+      "non_2xx": 0,
+      "status_codes": {
+        "200": 34
+      },
+      "error_rate": 0
+    },
+    {
+      "connections": 20,
+      "requests_per_second": 40,
+      "latency_ms": {
+        "p50": 208,
+        "p90": 312,
+        "p99": 5242,
+        "max": 6077
+      },
+      "total": 598,
+      "errors": 0,
+      "non_2xx": 569,
+      "status_codes": {
+        "200": 29,
+        "503": 569
+      },
+      "error_rate": 95.15
+    },
+    {
+      "connections": 50,
+      "requests_per_second": 104,
+      "latency_ms": {
+        "p50": 357,
+        "p90": 454,
+        "p99": 5621,
+        "max": 5926
+      },
+      "total": 1564,
+      "errors": 0,
+      "non_2xx": 1543,
+      "status_codes": {
+        "200": 21,
+        "503": 1543
+      },
+      "error_rate": 98.66
+    }
+  ],
+  "browsing_during_login": {
+    "during": {
+      "connections": 20,
+      "requests_per_second": 80,
+      "latency_ms": {
+        "p50": 240,
+        "p90": 325,
+        "p99": 431,
+        "max": 455
+      },
+      "total": 1204,
+      "errors": 0,
+      "non_2xx": 0,
+      "status_codes": {
+        "200": 1204
+      },
+      "error_rate": 0
+    },
+    "alone": {
+      "connections": 20,
+      "requests_per_second": 1560,
+      "latency_ms": {
+        "p50": 9,
+        "p90": 11,
+        "p99": 213,
+        "max": 370
+      },
+      "total": 23400,
+      "errors": 0,
+      "non_2xx": 0,
+      "status_codes": {
+        "200": 23400
+      },
+      "error_rate": 0
+    }
+  }
+}

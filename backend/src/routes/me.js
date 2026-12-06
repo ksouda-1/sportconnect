@@ -1,5 +1,5 @@
 const express = require('express');
-const bcrypt = require('bcryptjs');
+const { checkPassword } = require('../services/passwords');
 const db = require('../db');
 const { unauthorized, validation } = require('../errors');
 const { optionalText, optionalEnum, throwIfAny, POSITIONS, SKILL_LEVELS } = require('../validation');
@@ -115,7 +115,7 @@ router.delete('/', async (req, res) => {
     const user = (await client.query(
       'SELECT id, full_name, password_hash FROM users WHERE id = $1 FOR UPDATE', [req.user.id]
     )).rows[0];
-    if (!(await bcrypt.compare(req.body.password, user.password_hash))) {
+    if (!(await checkPassword(req.body.password, user.password_hash))) {
       throw unauthorized('INVALID_CREDENTIALS', 'Password is incorrect.');
     }
 
