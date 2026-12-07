@@ -1,0 +1,138 @@
+{
+  "mode": "book",
+  "started": "2026-12-06T23:17:38.365Z",
+  "step_seconds": 20,
+  "idle_memory_mb": 297,
+  "steps": [
+    {
+      "users": 100,
+      "answered_per_second": 581,
+      "latency_ms": {
+        "p50": 171,
+        "p99": 309,
+        "max": 396
+      },
+      "requests": 11619,
+      "failed_pct": 0,
+      "test_machine_limit_pct": 0,
+      "outcomes": {
+        "200": 11619
+      },
+      "server_memory_mb": 150,
+      "healthy_after": true
+    },
+    {
+      "users": 250,
+      "answered_per_second": 535,
+      "latency_ms": {
+        "p50": 467,
+        "p99": 741,
+        "max": 826
+      },
+      "requests": 10691,
+      "failed_pct": 0,
+      "test_machine_limit_pct": 0,
+      "outcomes": {
+        "200": 10634,
+        "409": 57
+      },
+      "server_memory_mb": 153,
+      "healthy_after": true
+    },
+    {
+      "users": 500,
+      "answered_per_second": 463,
+      "latency_ms": {
+        "p50": 1081,
+        "p99": 1488,
+        "max": 1571
+      },
+      "requests": 9252,
+      "failed_pct": 0,
+      "test_machine_limit_pct": 0,
+      "outcomes": {
+        "200": 9071,
+        "409": 181
+      },
+      "server_memory_mb": 158,
+      "healthy_after": true
+    },
+    {
+      "users": 1000,
+      "answered_per_second": 413,
+      "latency_ms": {
+        "p50": 2412,
+        "p99": 3088,
+        "max": 3230
+      },
+      "requests": 8253,
+      "failed_pct": 0,
+      "test_machine_limit_pct": 0,
+      "outcomes": {
+        "200": 8001,
+        "409": 252
+      },
+      "server_memory_mb": 167,
+      "healthy_after": true
+    },
+    {
+      "users": 2000,
+      "answered_per_second": 443,
+      "latency_ms": {
+        "p50": 4488,
+        "p99": 8122,
+        "max": 8612
+      },
+      "requests": 8861,
+      "failed_pct": 0,
+      "test_machine_limit_pct": 0,
+      "outcomes": {
+        "200": 7408,
+        "409": 1453
+      },
+      "server_memory_mb": 278,
+      "healthy_after": true
+    },
+    {
+      "users": 4000,
+      "answered_per_second": 461,
+      "latency_ms": {
+        "p50": 9143,
+        "p99": 15143,
+        "max": 15237
+      },
+      "requests": 10500,
+      "failed_pct": 12.13,
+      "test_machine_limit_pct": 0,
+      "outcomes": {
+        "200": 2957,
+        "409": 6269,
+        "TIMEOUT_10S": 1274
+      },
+      "server_memory_mb": 315,
+      "healthy_after": true
+    },
+    {
+      "users": 8000,
+      "answered_per_second": 0,
+      "latency_ms": {
+        "p50": null,
+        "p99": null,
+        "max": null
+      },
+      "requests": 16000,
+      "failed_pct": 100,
+      "test_machine_limit_pct": 0,
+      "outcomes": {
+        "TIMEOUT_10S": 16000
+      },
+      "server_memory_mb": 209,
+      "healthy_after": false
+    }
+  ],
+  "slow_from": 1000,
+  "unusable_from": 4000,
+  "breaking_point": 4000,
+  "peak_answers_per_second": 581,
+  "server_survived": false
+}

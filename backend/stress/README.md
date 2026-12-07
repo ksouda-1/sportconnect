@@ -26,6 +26,8 @@ $env:DB_NAME="sportconnect_stress"; node stress/races.js       # about 2 minutes
 $env:DB_NAME="sportconnect_stress"; node stress/endpoints.js   # about 1 minute
 $env:DB_NAME="sportconnect_stress"; node stress/load.js        # about 4 minutes
 node stress/live.js                                             # 30 seconds, live beta, read-only
+$env:DB_NAME="sportconnect_stress"; node stress/breaking.js browse  # until it breaks: 15-20 minutes
+$env:DB_NAME="sportconnect_stress"; node stress/breaking.js book    # until it breaks: about 5 minutes
 ```
 
 `load.js` settings: `STEPS=10,50,100` (users at once), `LOGIN_STEPS=1,5,20`, `STEP_SECONDS=15`.
@@ -86,6 +88,35 @@ at once with `503 SERVER_BUSY` ("try again in a few seconds") instead of hanging
 
 Still to improve: the native `bcrypt` package checks passwords faster and on worker threads, so a login
 rush would barely slow browsing down. It reads the existing password hashes as they are. (Not tried yet.)
+
+### Breaking point (7 Dec 2026, after the fixes)
+
+`breaking.js` raises the load until the API fails. Each test user sends one request after another with
+no pause, so a real user, who reads the screen between taps, counts for much less. Everything ran on one laptop:
+one Node process for the API and the test on the same machine.
+
+| Users at once | Browsing (match list at 100 matches, its maximum) | Joining and leaving matches |
+|---:|---|---|
+| 1,000 | no failures, median 1.5 s | no failures, median 2.4 s |
+| 2,000 | 1.3% couldn't open a connection in time | no failures, median 4.5 s |
+| 4,000 | no failures, median 6.3 s | 12% timed out (no answer in 10 s) |
+| 6,000 | 89% timed out: fallen over | — |
+| 8,000 | — | everything timed out: fallen over |
+
+- **It never crashed.** After each overload it recovered by itself once the load stopped, with no restart.
+  Memory peaked at about 600 MB.
+- **No overbooking even then.** After 8,000 players joined and left at once, no match had more players than places,
+  and none was marked full without being full.
+- **The match list's size matters.** With 36 matches in the list instead of 100, browsing had no failures up
+  to 8,000 users, refused 2% of connections at 10,000 and timed out 46% at 12,000.
+- **Bookings break first** because each one holds a database connection (the pool has 10) and locks its
+  match while it writes.
+- **Limits of the test itself.** Windows keeps a closed connection's port taken for about 2 minutes, and
+  this PC has 16,384 ports, so `breaking.js` waits between steps. Failures marked `EADDRINUSE` are this
+  computer running out of ports, not the server, and are not counted.
+
+Ways to raise the limits later: several API processes behind one address (Node uses one CPU core per process),
+a bigger database pool, and pages of 20–30 matches instead of 100.
 
 ### Live beta (Render free plan, Neon free plan)
 

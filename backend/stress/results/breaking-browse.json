@@ -1,0 +1,84 @@
+{
+  "mode": "browse",
+  "started": "2026-12-06T23:34:35.156Z",
+  "step_seconds": 20,
+  "idle_memory_mb": 209,
+  "steps": [
+    {
+      "users": 1000,
+      "answered_per_second": 656,
+      "latency_ms": {
+        "p50": 1548,
+        "p99": 2794,
+        "max": 3161
+      },
+      "requests": 13113,
+      "failed_pct": 0,
+      "test_machine_limit_pct": 0,
+      "outcomes": {
+        "200": 13113
+      },
+      "server_memory_mb": 190,
+      "healthy_after": true
+    },
+    {
+      "users": 2000,
+      "answered_per_second": 691,
+      "latency_ms": {
+        "p50": 2852,
+        "p99": 5961,
+        "max": 6224
+      },
+      "requests": 13997,
+      "failed_pct": 1.31,
+      "test_machine_limit_pct": 0,
+      "outcomes": {
+        "200": 13814,
+        "ETIMEDOUT": 183
+      },
+      "server_memory_mb": 193,
+      "healthy_after": true
+    },
+    {
+      "users": 4000,
+      "answered_per_second": 581,
+      "latency_ms": {
+        "p50": 6250,
+        "p99": 14284,
+        "max": 14485
+      },
+      "requests": 11616,
+      "failed_pct": 0,
+      "test_machine_limit_pct": 0,
+      "outcomes": {
+        "200": 11616
+      },
+      "server_memory_mb": 332,
+      "healthy_after": true
+    },
+    {
+      "users": 6000,
+      "answered_per_second": 53,
+      "latency_ms": {
+        "p50": 15229,
+        "p99": 28588,
+        "max": 28592
+      },
+      "requests": 9851,
+      "failed_pct": 89.32,
+      "test_machine_limit_pct": 0,
+      "outcomes": {
+        "200": 1052,
+        "TIMEOUT_10S": 8799
+      },
+      "server_memory_mb": 268,
+      "healthy_after": true
+    }
+  ],
+  "slow_from": 1000,
+  "unusable_from": 4000,
+  "breaking_point": 2000,
+  "peak_answers_per_second": 691,
+  "server_survived": true,
+  "match_list_size": 100
+}
