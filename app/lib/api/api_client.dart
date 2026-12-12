@@ -103,7 +103,13 @@ class ApiClient {
         'is_campus_only': campusOnly,
       }));
 
-  Future<Match> joinMatch(String id) async => _match(await _send('POST', '/matches/$id/join'));
+  /// Join in [team] (A or B); without one, the server picks the team with more room.
+  Future<Match> joinMatch(String id, {String? team}) async =>
+      _match(await _send('POST', '/matches/$id/join', body: {'team': ?team}));
+
+  /// Move to the other team of a match one is in.
+  Future<Match> switchTeam(String id, String team) async =>
+      _match(await _send('POST', '/matches/$id/team', body: {'team': team}));
   Future<Match> leaveMatch(String id) async => _match(await _send('POST', '/matches/$id/leave'));
   Future<Match> cancelMatch(String id) async => _match(await _send('POST', '/matches/$id/cancel'));
 
@@ -115,6 +121,14 @@ class ApiClient {
           {required int score, required Iterable<String> honors, required Iterable<String> noShows}) =>
       _send('PUT', '/matches/$matchId/ratings',
           body: {'match_score': score, 'honors': [...honors], 'no_shows': [...noShows]});
+
+  // ---- Match chat ----
+  /// The messages of a room ('all' or 'team'): the latest ones, or only those after message [after].
+  Future<ChatPage> chat(String matchId, String room, {int? after}) async => ChatPage.fromJson(await _send(
+      'GET', '/matches/$matchId/chat', query: {'room': room, 'after': after?.toString()}));
+
+  Future<ChatMessage> sendChat(String matchId, String room, String body) async => ChatMessage.fromJson(
+      (await _send('POST', '/matches/$matchId/chat', body: {'room': room, 'body': body}))['message']);
 
   // ---- Notifications ----
   Future<(List<AppNotification>, int)> notifications() async {

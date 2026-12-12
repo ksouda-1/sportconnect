@@ -4,6 +4,7 @@ const { setUpEmptyDatabase } = require('./src/services/setup');
 const { startSlotJob } = require('./src/services/slots');
 const { startRatingJob } = require('./src/services/ratings');
 const { startSampleJob } = require('./src/services/samples');
+const { startChatCleanupJob } = require('./src/services/chat');
 
 async function start() {
   try {
@@ -15,6 +16,7 @@ async function start() {
 
   startSlotJob();
   startRatingJob();
+  startChatCleanupJob();
   if (config.sampleMatches) startSampleJob();
 
   app.listen(config.port, () => {

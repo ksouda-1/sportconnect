@@ -7,9 +7,14 @@ const fs = require('fs');
 const path = require('path');
 const db = require('../src/db');
 
-const sql = fs.readFileSync(path.join(__dirname, '..', 'db', 'update-ratings.sql'), 'utf8');
+// In the order they were added. Each file is safe to run again.
+const FILES = ['update-ratings.sql', 'update-chat.sql'];
 
-db.withTransaction((client) => client.query(sql))
+db.withTransaction(async (client) => {
+  for (const file of FILES) {
+    await client.query(fs.readFileSync(path.join(__dirname, '..', 'db', file), 'utf8'));
+  }
+})
   .then(() => console.log('✅ Database is up to date'))
   .catch((err) => {
     console.error('❌ Nothing was changed:', err.message);

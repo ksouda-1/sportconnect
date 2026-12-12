@@ -17,6 +17,17 @@ class FakeBackend {
   final _now = DateTime.now().toUtc();
   bool joined = false;
 
+  /// The logged-in player's team once joined. The host plays in team A.
+  String myTeam = 'B';
+
+  /// Chat messages by room: 'all', 'A' and 'B'.
+  final chat = <String, List<Map<String, dynamic>>>{'all': [], 'A': [], 'B': []};
+
+  void say(String room, String body, {String userId = 'h1', String name = 'Ali Yılmaz'}) => chat[room]!.add({
+        'id': chat.values.fold(0, (n, l) => n + l.length) + 1, 'body': body,
+        'created_at': _now.toIso8601String(), 'user': {'id': userId, 'full_name': name}, 'is_mine': userId == 'u1',
+      });
+
   /// The match was played: open for ratings, or (revealed) with its results.
   bool played = false;
   bool revealed = false;
@@ -39,6 +50,7 @@ class FakeBackend {
         'skill_level': 'intermediate', 'description': 'Bring a dark shirt.', 'is_campus_only': campusOnly,
         'campus': campusOnly ? {'university_id': 'uni1', 'university_name': 'Altınbaş Üniversitesi'} : null,
         'player_count': joined ? 2 : 1, 'min_players': 12, 'max_players': 16, 'spots_left': joined ? 14 : 15,
+        'team_size': 8,
         'to_rate': played && !revealed,
         'price': 1400, 'price_per_player': joined ? 700 : 1400,
         'host': {'id': 'h1', 'full_name': 'Ali Yılmaz'},
@@ -47,9 +59,9 @@ class FakeBackend {
           'address': 'Çırağan Cad. No:45, Beşiktaş, İstanbul', 'pitch_type': 'Outdoor Artificial Turf', 'phone': '(0212) 000 00 00', 'is_estimate': true,
         },
         'players': [
-          {'id': 'h1', 'full_name': 'Ali Yılmaz', 'position': 'goalkeeper', 'skill_level': null, 'is_host': true},
-          if (played) {'id': 'p3', 'full_name': 'Abdurrahman Büyükkahramanoğlu', 'position': null, 'skill_level': null, 'is_host': false},
-          if (joined) {'id': 'u1', 'full_name': 'Can Öztürk', 'position': null, 'skill_level': null, 'is_host': false},
+          {'id': 'h1', 'full_name': 'Ali Yılmaz', 'position': 'goalkeeper', 'skill_level': null, 'is_host': true, 'team': 'A'},
+          if (played) {'id': 'p3', 'full_name': 'Abdurrahman Büyükkahramanoğlu', 'position': null, 'skill_level': null, 'is_host': false, 'team': 'B'},
+          if (joined) {'id': 'u1', 'full_name': 'Can Öztürk', 'position': null, 'skill_level': null, 'is_host': false, 'team': myTeam},
         ],
       };
 
@@ -65,7 +77,25 @@ class FakeBackend {
     final call = '${request.method} ${request.url.path.replaceFirst('/api/v1', '')}';
     final forced = overrides[call];
     if (forced != null) return _json(forced.$1, forced.$2);
-    if (call == 'POST /matches/m1/join') joined = true;
+    Map<String, dynamic> body() => request.body.isEmpty ? {} : jsonDecode(request.body);
+    if (call == 'POST /matches/m1/join') {
+      joined = true;
+      myTeam = body()['team'] ?? 'B';
+    }
+    if (call == 'POST /matches/m1/team') myTeam = body()['team'];
+    if (call == 'GET /matches/m1/chat' || call == 'POST /matches/m1/chat') {
+      if (!joined) return _json(403, {'error': {'code': 'NOT_IN_MATCH', 'message': 'not in match'}});
+      final room = (call.startsWith('GET') ? request.url.queryParameters['room'] : body()['room']) == 'team' ? myTeam : 'all';
+      if (call.startsWith('POST')) {
+        say(room, body()['body'], userId: 'u1', name: 'Can Öztürk');
+        return _json(201, {'message': chat[room]!.last});
+      }
+      final after = int.tryParse(request.url.queryParameters['after'] ?? '') ?? 0;
+      return _json(200, {
+        'room': request.url.queryParameters['room'], 'team': myTeam, 'can_post': true,
+        'messages': [for (final m in chat[room]!) if ((m['id'] as int) > after) m],
+      });
+    }
     if (call == 'POST /matches/m1/leave') joined = false;
     if (call == 'PUT /matches/m1/ratings') given = jsonDecode(request.body);
     if (call == 'PUT /matches/m1/ratings' || call == 'POST /notifications/n2/read') invited = false;
@@ -75,7 +105,8 @@ class FakeBackend {
       'GET /me' || 'PATCH /me' => _json(200, {'user': me}),
       'GET /matches' => _json(200, {'matches': [match()]}),
       'GET /me/matches' => _json(200, {'matches': [if (joined) match()]}),
-      'GET /matches/m1' || 'POST /matches/m1/join' || 'POST /matches/m1/leave' => _json(200, {'match': match()}),
+      'GET /matches/m1' || 'POST /matches/m1/join' || 'POST /matches/m1/leave' || 'POST /matches/m1/team' =>
+        _json(200, {'match': match()}),
       'GET /matches/m1/ratings' || 'PUT /matches/m1/ratings' => _json(200, {
           'ratings': {
             'status': revealed ? 'revealed' : 'open',

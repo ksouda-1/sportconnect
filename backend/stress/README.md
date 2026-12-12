@@ -95,6 +95,15 @@ rush would barely slow browsing down. It reads the existing password hashes as t
 no pause, so a real user, who reads the screen between taps, counts for much less. Everything ran on one laptop:
 one Node process for the API and the test on the same machine.
 
+> **These figures come from the first version of `breaking.js` (7 Dec). Rerun both modes before quoting them.**
+> That version had three measurement faults, fixed on 8 Dec:
+> - It divided by the planned 20 s instead of the real window. That window includes requests still running at
+>   the end, so answers per second came out too high.
+> - It left requests that timed out out of the medians, so the medians of overloaded steps are too low.
+> - It read memory only at the end of each step.
+>
+> The committed `results/breaking-*.json` files are from that run.
+
 | Users at once | Browsing (match list at 100 matches, its maximum) | Joining and leaving matches |
 |---:|---|---|
 | 1,000 | no failures, median 1.5 s | no failures, median 2.4 s |
@@ -103,17 +112,23 @@ one Node process for the API and the test on the same machine.
 | 6,000 | 89% timed out: fallen over | — |
 | 8,000 | — | everything timed out: fallen over |
 
-- **It never crashed.** After each overload it recovered by itself once the load stopped, with no restart.
-  Memory peaked at about 600 MB.
-- **No overbooking even then.** After 8,000 players joined and left at once, no match had more players than places,
-  and none was marked full without being full.
-- **The match list's size matters.** With 36 matches in the list instead of 100, browsing had no failures up
-  to 8,000 users, refused 2% of connections at 10,000 and timed out 46% at 12,000.
-- **Bookings break first** because each one holds a database connection (the pool has 10) and locks its
-  match while it writes.
+- **What happened after the overload.** The browse run ended with the server answering its health check again.
+  The book run did not: right after the 8,000-user step the server still wasn't answering
+  (`server_survived: false` in `results/breaking-book.json`). Whether it recovered later wasn't checked.
+- **Memory**, read at the end of each step, reached 332 MB (browse) and 315 MB (book). The script now also
+  samples it every second during a step (`server_peak_memory_mb`).
+- **Overbooking.** No roster check was run with the first version. The script now checks every match of the book
+  ramp straight from the database at the end (`roster_check`): players above capacity, and matches marked full
+  without being full, or the other way round. A short trial run (20 and 60 users) gave 0 and 0. The race
+  tests above show no overbooking at up to 200 simultaneous joins.
+- **The match list's size matters**, since every browse request returns the whole list (up to 100 matches).
+  The results file now records how many there were (`match_list_size`).
+- **Bookings break first**, most likely because each one holds a database connection (the pool has 10) and locks
+  its match while it writes.
 - **Limits of the test itself.** Windows keeps a closed connection's port taken for about 2 minutes, and
-  this PC has 16,384 ports, so `breaking.js` waits between steps. Failures marked `EADDRINUSE` are this
-  computer running out of ports, not the server, and are not counted.
+  this PC has 16,384 ports. So `breaking.js` waits between steps, for at most 5 minutes, saying so while it waits.
+  Failures marked `EADDRINUSE` are this computer running out of ports, not the server. They are reported
+  separately as `port_limited_pct` and left out of `failed_pct`.
 
 Ways to raise the limits later: several API processes behind one address (Node uses one CPU core per process),
 a bigger database pool, and pages of 20–30 matches instead of 100.

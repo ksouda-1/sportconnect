@@ -63,7 +63,7 @@ router.get('/matches', async (req, res) => {
 // GET /api/v1/me/export — KVKK: all personal data as a downloadable JSON file
 router.get('/export', async (req, res) => {
   const id = req.user.id;
-  const [user, matches, verifications, notifications, matchRatings, given, received] = await Promise.all([
+  const [user, matches, verifications, notifications, matchRatings, given, received, messages] = await Promise.all([
     db.query(
       `SELECT u.id, u.email, u.full_name, u.role, u.status, u.district, u.position, u.skill_level,
               u.edu_email, u.is_edu_verified, un.name AS university_name,
@@ -92,6 +92,11 @@ router.get('/export', async (req, res) => {
     db.query('SELECT match_id, ratee_id AS player_id, score::float, feedback_tag, created_at FROM ratings WHERE rater_id = $1 ORDER BY created_at', [id]),
     // Without the names of the raters, and not before everyone can see them
     db.query('SELECT match_id, score::float, feedback_tag, is_counted FROM ratings WHERE ratee_id = $1 AND is_revealed ORDER BY match_id, score', [id]),
+    db.query(
+      `SELECT match_id, CASE room WHEN 'all' THEN 'all' ELSE 'team' END AS room, body, created_at
+       FROM match_messages WHERE user_id = $1 ORDER BY id`,
+      [id]
+    ),
   ]);
 
   res.attachment('sportconnect-my-data.json').json({
@@ -103,6 +108,7 @@ router.get('/export', async (req, res) => {
     match_ratings: matchRatings.rows,
     ratings_given: given.rows,
     ratings_received: received.rows,
+    chat_messages: messages.rows,
   });
 });
 
@@ -146,6 +152,7 @@ router.delete('/', async (req, res) => {
 
     await client.query('DELETE FROM user_verifications WHERE user_id = $1', [user.id]);
     await client.query('DELETE FROM notifications WHERE user_id = $1', [user.id]);
+    await client.query('DELETE FROM match_messages WHERE user_id = $1', [user.id]);
     // What others said about this user goes; the ratings they gave stay, without a name
     await client.query('DELETE FROM ratings WHERE ratee_id = $1', [user.id]);
     // Other players' notifications mention this user by name ("... joined your match")

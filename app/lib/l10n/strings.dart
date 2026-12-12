@@ -148,12 +148,46 @@ const strings = <String, (String, String)>{
   'bench': ('On the bench,\nrolling subs', 'Yedekler,\nserbest değişiklik'),
   'spot_free': ('Free', 'Boş'),
   'line_up_hint': (
-    'Tap a shirt to see the player. Teams and places are picked at the pitch.',
-    'Oyuncuyu görmek için formaya dokun. Takımlar ve yerler sahada belirlenir.'
+    'Tap a shirt to see the player. Each half of the pitch is one team. Places are picked at the pitch.',
+    'Oyuncuyu görmek için formaya dokun. Sahanın her yarısı bir takım. Yerler sahada belirlenir.'
   ),
   'line_up_hint_join': (
-    'Tap a shirt to see the player, or an empty one to join. Teams and places are picked at the pitch.',
-    'Oyuncuyu görmek için formaya, katılmak için boş formaya dokun. Takımlar ve yerler sahada belirlenir.'
+    'Tap a shirt to see the player, or an empty one to join that team. Each half of the pitch is one team.',
+    'Oyuncuyu görmek için formaya, o takıma katılmak için boş formaya dokun. Sahanın her yarısı bir takım.'
+  ),
+  'line_up_hint_switch': (
+    'Tap a shirt to see the player, or an empty one on the other half to change teams.',
+    'Oyuncuyu görmek için formaya, takım değiştirmek için diğer yarıdaki boş formaya dokun.'
+  ),
+  'team_count': ('Team {team} · {n} of {size}', '{team} takımı · {n}/{size}'),
+  'switch_team_question': ('Move to team {team}?', '{team} takımına geçmek istiyor musun?'),
+  'switch_team_text': (
+    "You leave your team's chat room and join theirs.",
+    'Takımının sohbet odasından çıkar, onlarınkine katılırsın.'
+  ),
+  'switch_team': ('Move', 'Geç'),
+  'switched_done': ('You moved to the other team.', 'Diğer takıma geçtin.'),
+
+  // Sharing and chat
+  'share': ('Invite friends', 'Arkadaşlarını davet et'),
+  'share_title': ('{format} football at {venue}, {day} {time}', '{venue} sahasında {format} maç, {day} {time}'),
+  'share_copied': ('Link copied. Send it to your friends.', 'Bağlantı kopyalandı. Arkadaşlarına gönder.'),
+  'chat_open': ('Match chat', 'Maç sohbeti'),
+  'chat_title': ('Match chat', 'Maç sohbeti'),
+  'chat_all': ('Everyone', 'Herkes'),
+  'chat_team': ('My team ({team})', 'Takımım ({team})'),
+  'chat_all_hint': ('Everyone in this match can read this room.', 'Bu odayı maçtaki herkes okuyabilir.'),
+  'chat_team_hint': (
+    "Only team {team} can read this room. The other team can't see it.",
+    'Bu odayı yalnızca {team} takımı okuyabilir. Diğer takım göremez.'
+  ),
+  'chat_empty': ('No messages yet. Say hello!', 'Henüz mesaj yok. Merhaba de!'),
+  'chat_placeholder': ('Write a message', 'Mesaj yaz'),
+  'chat_send': ('Send', 'Gönder'),
+  'chat_closed': ('This chat is closed. You can still read it.', 'Bu sohbet kapandı. Yine de okuyabilirsin.'),
+  'chat_only_players': (
+    'Only players in this match can see its chat. Join the match to take part.',
+    'Bu maçın sohbetini yalnızca maçtaki oyuncular görebilir. Katılmak için maça katıl.'
   ),
   'see_profile': ('See profile', 'Profili gör'),
   'skill': ('Skill level', 'Seviye'),
@@ -349,6 +383,9 @@ const strings = <String, (String, String)>{
   'err_MATCH_FULL': ('Someone just took the last spot.', 'Son yeri az önce başkası aldı.'),
   'err_MATCH_STARTED': ('This match has already started.', 'Bu maç başladı.'),
   'err_MATCH_CANCELLED': ('This match was cancelled.', 'Bu maç iptal edildi.'),
+  'err_TEAM_FULL': ('This team is full. Pick the other one.', 'Bu takım dolu. Diğerini seç.'),
+  'err_CHAT_CLOSED': ('This chat is closed.', 'Bu sohbet kapandı.'),
+  'err_CHAT_TOO_FAST': ('Too many messages. Wait a moment.', 'Çok fazla mesaj gönderdin. Biraz bekle.'),
   'err_ALREADY_JOINED': ('You are already in this match.', 'Zaten bu maçtasın.'),
   'err_NOT_IN_MATCH': ('You are not in this match.', 'Bu maçta değilsin.'),
   'err_MATCH_NOT_OVER': ('You can rate the match when it is over.', 'Maç bitince puan verebilirsin.'),
