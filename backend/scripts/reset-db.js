@@ -86,8 +86,9 @@ async function addDemoData() {
       [host, slot.id, format, min, max, campus, campus ? altinbas : null]
     )).rows[0];
     await db.query(`UPDATE venue_time_slots SET status = 'booked' WHERE id = $1`, [slot.id]);
-    for (const player of [host, ...others]) {
-      await db.query('INSERT INTO match_participants (match_id, user_id) VALUES ($1, $2)', [match.id, player]);
+    for (const [n, player] of [host, ...others].entries()) {
+      await db.query('INSERT INTO match_participants (match_id, user_id, team) VALUES ($1, $2, $3)',
+        [match.id, player, n % 2 === 0 ? 'A' : 'B']);
     }
   }
 }

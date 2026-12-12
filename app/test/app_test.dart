@@ -88,6 +88,73 @@ void main() {
     expect(find.text('2 of 16'), findsOneWidget);
   });
 
+  testWidgets('an empty shirt joins its team; a player can move to the other team', (tester) async {
+    final fake = FakeBackend();
+    await open(tester, fake, '/matches/m1', loggedIn: true);
+    expect(find.text('Team A · 1 of 8'), findsOneWidget);
+    expect(find.text('Team B · 0 of 8'), findsOneWidget);
+
+    await tester.tap(find.text('Free').first); // the first free place is in team A, next to the host
+    await tester.pumpAndSettle();
+    expect(fake.myTeam, 'A');
+    expect(find.text('Team A · 2 of 8'), findsOneWidget);
+    expect(jsonDecode(fake.requests.lastWhere((r) => r.url.path.endsWith('/join')).body), {'team': 'A'});
+
+    await tap(tester, 'Free'); // the last free place is on the bench of team B
+    expect(find.text('Move to team B?'), findsOneWidget);
+    await tap(tester, 'Move');
+    expect(fake.myTeam, 'B');
+    expect(find.text('Team B · 1 of 8'), findsOneWidget);
+  });
+
+  testWidgets('"Invite friends" copies the link of the match when there is no share menu', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'];
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await open(tester, FakeBackend(), '/matches/m1');
+    await tap(tester, 'Invite friends');
+    expect(copied, endsWith('#/matches/m1'));
+    expect(find.text('Link copied. Send it to your friends.'), findsOneWidget);
+  });
+
+  testWidgets('the match chat has a room for everyone and one for my team', (tester) async {
+    final fake = FakeBackend()
+      ..joined = true
+      ..say('all', 'See you at 8!')
+      ..say('A', 'Team A only');
+    await open(tester, fake, '/matches/m1', loggedIn: true);
+    await tap(tester, 'Match chat');
+    expect(find.text('See you at 8!'), findsOneWidget);
+    expect(find.text('Everyone in this match can read this room.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'I bring the ball');
+    await tester.tap(find.byTooltip('Send'));
+    await tester.pumpAndSettle();
+    expect(find.text('I bring the ball'), findsOneWidget);
+    expect(fake.chat['all']!.last['body'], 'I bring the ball');
+
+    // New messages show up without reloading
+    fake.say('all', 'Great, thanks');
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Great, thanks'), findsOneWidget);
+
+    // I am in team B: team A's room stays hidden
+    await tap(tester, 'My team (B)');
+    expect(find.text("Only team B can read this room. The other team can't see it."), findsOneWidget);
+    expect(find.text('Team A only'), findsNothing);
+    expect(find.text('No messages yet. Say hello!'), findsOneWidget);
+  });
+
+  testWidgets('only players in the match can open its chat', (tester) async {
+    await open(tester, FakeBackend(), '/matches/m1/chat', loggedIn: true);
+    expect(find.text('Only players in this match can see its chat. Join the match to take part.'), findsOneWidget);
+    expect(find.text('Match chat'), findsNothing);
+  });
+
   testWidgets('after a match, a pop-up asks to rate it and honor players', (tester) async {
     final fake = FakeBackend()
       ..joined = true
@@ -255,9 +322,13 @@ void main() {
     for (final size in const [Size(360, 740), Size(800, 900), Size(1280, 800)]) {
       testWidgets('all pages fit: $language, ${size.width.toInt()} px wide', (tester) async {
         for (final path in [
-          '/matches', '/matches/m1', '/venues', '/venues/v1', '/players/h1', '/my', '/profile', '/notifications',
+          '/matches', '/matches/m1', '/matches/m1/chat', '/venues', '/venues/v1', '/players/h1', '/my', '/profile',
+          '/notifications',
         ]) {
-          await open(tester, FakeBackend()..joined = true, path, loggedIn: true, language: language, size: size);
+          final fake = FakeBackend()
+            ..joined = true
+            ..say('all', 'A long message to check that the chat bubbles wrap on a narrow phone screen without trouble.');
+          await open(tester, fake, path, loggedIn: true, language: language, size: size);
           expect(tester.takeException(), isNull, reason: path);
           await tester.pumpWidget(const SizedBox());
         }

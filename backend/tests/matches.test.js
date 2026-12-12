@@ -111,7 +111,7 @@ describe('joining (capacity, overlap, concurrency)', () => {
       // Fill to 11 of 12 directly in the database
       const fillers = await quickUsers(10);
       await db.query(
-        'INSERT INTO match_participants (match_id, user_id) SELECT $1, unnest($2::uuid[])', [match.id, fillers]
+        "INSERT INTO match_participants (match_id, user_id, team) SELECT $1, u, CASE WHEN n % 2 = 1 THEN 'A' ELSE 'B' END FROM unnest($2::uuid[]) WITH ORDINALITY AS t(u, n)", [match.id, fillers]
       );
       const results = await Promise.all([join(a, match.id), join(b, match.id)]);
       expect(results.map((r) => r.status).sort()).toEqual([200, 409]);

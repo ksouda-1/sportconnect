@@ -122,6 +122,7 @@ CREATE TABLE match_participants (
     match_id UUID NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     status VARCHAR(20) NOT NULL DEFAULT 'confirmed' CHECK (status IN ('confirmed', 'left', 'no_show')),
+    team CHAR(1) NOT NULL CHECK (team IN ('A', 'B')),             -- each side holds half the places
     joined_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     left_at TIMESTAMP WITH TIME ZONE,
     left_late BOOLEAN,                                         -- left less than 4 hours before kickoff
@@ -178,3 +179,16 @@ CREATE TABLE notifications (
 );
 
 CREATE INDEX idx_notifications_user ON notifications (user_id, created_at DESC);
+
+-- Match chat: one room for everyone in the match, and one per team that the other team can't read.
+-- Messages are deleted 30 days after the match (src/services/chat.js).
+CREATE TABLE match_messages (
+    id BIGSERIAL PRIMARY KEY,
+    match_id UUID NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    room VARCHAR(3) NOT NULL CHECK (room IN ('all', 'A', 'B')),
+    body VARCHAR(500) NOT NULL CHECK (length(btrim(body)) > 0),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_match_messages_room ON match_messages (match_id, room, id);

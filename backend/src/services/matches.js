@@ -1,5 +1,5 @@
 const db = require('../db');
-const { notFound } = require('../errors');
+const { notFound, conflict } = require('../errors');
 const { photoUrl } = require('./venuePhotos');
 
 /** Capacity per format (SRS BR-5.1). The minimum is shown as a hint only in Project I. */
@@ -8,6 +8,10 @@ const FORMATS = {
   '7v7': { min: 12, max: 16 },
   '11v11': { min: 18, max: 24 },
 };
+
+/** Each match has two teams; each holds half the places. */
+const TEAMS = ['A', 'B'];
+const teamSize = (match) => Math.floor(match.max_players / 2);
 
 const LATE_LEAVE_HOURS = 4;   // leaving within 4h of kickoff is recorded as late
 const LATE_CANCEL_HOURS = 6;  // cancelling within 6h of kickoff is recorded as late
@@ -74,7 +78,7 @@ async function getMatch(matchId, client = db) {
   if (!rows[0]) throw notFound('Match');
   const match = shapeMatch(rows[0]);
   const roster = await client.query(
-    `SELECT u.id, u.full_name, u.position, u.skill_level, p.joined_at,
+    `SELECT u.id, u.full_name, u.position, u.skill_level, p.team, p.joined_at,
             (u.id = $2) AS is_host
      FROM match_participants p JOIN users u ON u.id = p.user_id
      WHERE p.match_id = $1 AND p.status <> 'left'
@@ -82,6 +86,8 @@ async function getMatch(matchId, client = db) {
     [matchId, rows[0].host_id]
   );
   match.players = roster.rows;
+  match.team_size = teamSize(match);
+  match.teams = Object.fromEntries(TEAMS.map((t) => [t, roster.rows.filter((p) => p.team === t).length]));
   return match;
 }
 
@@ -98,6 +104,30 @@ async function lockMatch(client, matchId) {
   )).rows[0];
   if (!row) throw notFound('Match');
   return row;
+}
+
+/** Players in each team of a locked match, counting only those still coming. */
+async function teamCounts(client, matchId) {
+  const { rows } = await client.query(
+    `SELECT team, count(*)::int AS n FROM match_participants
+     WHERE match_id = $1 AND status = 'confirmed' GROUP BY team`,
+    [matchId]
+  );
+  const counts = { A: 0, B: 0 };
+  for (const r of rows) counts[r.team] = r.n;
+  return counts;
+}
+
+/**
+ * The team a new player goes to: the one asked for if it has room, otherwise the one with more room.
+ * Call only after checking that the match isn't full.
+ */
+function pickTeam(requested, counts, size) {
+  if (requested) {
+    if (counts[requested] >= size) throw conflict('TEAM_FULL', 'This team is full. Pick the other one.');
+    return requested;
+  }
+  return counts.B < counts.A ? 'B' : 'A';
 }
 
 /**
@@ -121,4 +151,7 @@ async function findOverlappingMatch(client, userId, start, end, excludeMatchId =
   return rows[0] || null;
 }
 
-module.exports = { FORMATS, LATE_LEAVE_HOURS, LATE_CANCEL_HOURS, MATCH_SELECT, shapeMatch, getMatch, lockMatch, findOverlappingMatch };
+module.exports = {
+  FORMATS, TEAMS, teamSize, LATE_LEAVE_HOURS, LATE_CANCEL_HOURS, MATCH_SELECT,
+  shapeMatch, getMatch, lockMatch, teamCounts, pickTeam, findOverlappingMatch,
+};

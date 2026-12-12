@@ -42,32 +42,41 @@ List<Spot> spotsFor(String format) {
 }
 
 /// Puts players on the pitch: an entry for every spot, then for every place on the bench (null is free).
-/// Players get a spot that fits their position if there is one, in the order they joined, so nobody moves when
-/// someone else joins. It is only a picture: the server doesn't know
-/// about spots, and the teams are picked at the pitch.
+/// Team A takes the first half of the spots and of the bench, team B the second half.
+/// Within a team, players get a spot that fits their position if there is one, in the order they joined,
+/// so nobody moves when someone else joins. The places are only a picture: the server knows the teams,
+/// not the spots.
 List<RosterPlayer?> lineUp(String format, List<RosterPlayer> players, int places) {
   final spots = spotsFor(format);
+  final half = spots.length ~/ 2;
+  final size = places ~/ 2;
+  final benchEach = size - half;
   final result = List<RosterPlayer?>.filled(places, null);
-  final team = spots.length ~/ 2;
 
-  // The teams fill up evenly
-  int? freeSpot(bool Function(Spot) fits) {
-    int count(int from) => result.getRange(from, from + team).nonNulls.length;
-    final order = count(0) <= count(team) ? [0, team] : [team, 0];
-    for (final from in order) {
-      for (var i = from; i < from + team; i++) {
+  for (final (t, team) in teams.indexed) {
+    final pitch = [for (var i = t * half; i < (t + 1) * half; i++) i];
+    final bench = [for (var i = 0; i < benchEach; i++) spots.length + t * benchEach + i];
+    int? free(bool Function(Spot) fits) {
+      for (final i in pitch) {
         if (result[i] == null && fits(spots[i])) return i;
       }
+      return null;
     }
-    return null;
-  }
 
-  for (final p in players.take(places)) {
-    final i = freeSpot((s) => s.position == p.position) ??
-        freeSpot((s) => s.position != 'goalkeeper') ??
-        freeSpot((_) => true) ??
-        result.indexOf(null, spots.length);
-    result[i] = p;
+    for (final p in players.where((p) => p.team == team).take(size)) {
+      final i = free((s) => s.position == p.position) ??
+          free((s) => s.position != 'goalkeeper') ??
+          free((_) => true) ??
+          bench.firstWhere((i) => result[i] == null);
+      result[i] = p;
+    }
   }
   return result;
+}
+
+/// The team of place [i] in the list that [lineUp] returns.
+String teamOfPlace(String format, int places, int i) {
+  final spots = spotsFor(format).length;
+  if (i < spots) return i < spots ~/ 2 ? 'A' : 'B';
+  return i - spots < places ~/ 2 - spots ~/ 2 ? 'A' : 'B';
 }

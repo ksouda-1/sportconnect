@@ -10,7 +10,7 @@ async function playedMatch(ids, hoursAgo = 1) {
     `INSERT INTO matches (host_id, venue_slot_id, format, min_players, max_players) VALUES ($1, $2, '5v5', 8, 12) RETURNING id`,
     [ids[0], slot]
   );
-  await db.query('INSERT INTO match_participants (match_id, user_id) SELECT $1, unnest($2::uuid[])', [rows[0].id, ids]);
+  await db.query("INSERT INTO match_participants (match_id, user_id, team) SELECT $1, u, CASE WHEN n % 2 = 1 THEN 'A' ELSE 'B' END FROM unnest($2::uuid[]) WITH ORDINALITY AS t(u, n)", [rows[0].id, ids]);
   return rows[0].id;
 }
 

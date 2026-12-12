@@ -169,13 +169,51 @@ class RosterPlayer {
         fullName = j['full_name'],
         position = j['position'],
         skillLevel = j['skill_level'],
+        team = j['team'] ?? 'A',
         isHost = j['is_host'] ?? false;
 
   final String id;
   final String fullName;
   final String? position;
   final String? skillLevel;
+
+  /// A or B. Each team holds half the places.
+  final String team;
   final bool isHost;
+}
+
+/// The two teams of a match. A plays on the left of the drawn pitch (at the top on phones).
+const teams = ['A', 'B'];
+
+/// A message in a match chat. [room] is 'all' or 'team'.
+class ChatMessage {
+  ChatMessage.fromJson(Json j)
+      : id = j['id'] is int ? j['id'] : int.parse('${j['id']}'),
+        body = j['body'],
+        createdAt = DateTime.parse(j['created_at']),
+        userId = j['user']['id'],
+        userName = j['user']['full_name'],
+        isMine = j['is_mine'] ?? false;
+
+  final int id;
+  final String body;
+  final DateTime createdAt;
+  final String userId;
+  final String userName;
+  final bool isMine;
+}
+
+/// New messages of one chat room, with whether the player can still write there.
+class ChatPage {
+  ChatPage.fromJson(Json j)
+      : team = j['team'],
+        canPost = j['can_post'],
+        messages = [for (final m in j['messages'] as List) ChatMessage.fromJson(m)];
+
+  /// The team of the logged-in player.
+  final String team;
+  final bool canPost;
+  final List<ChatMessage> messages;
 }
 
 class Match {
@@ -207,6 +245,7 @@ class Match {
         photoUrl = j['venue']['photo_url'],
         photoCredit = j['venue']['photo_credit'],
         toRate = j['to_rate'] ?? false,
+        teamSize = j['team_size'] ?? (j['max_players'] as int) ~/ 2,
         players = [for (final p in (j['players'] as List? ?? [])) RosterPlayer.fromJson(p)];
 
   final String id;
@@ -243,8 +282,22 @@ class Match {
   /// It was played and can still be rated. Only filled in by the list of one's own matches.
   final bool toRate;
 
+  /// Places per team: half of [maxPlayers].
+  final int teamSize;
+
   /// Only filled in by the match details call.
   final List<RosterPlayer> players;
+
+  /// Players in a team; only known from the match details call.
+  int inTeam(String team) => players.where((p) => p.team == team).length;
+
+  /// The logged-in player's team, or null when they are not in the match.
+  String? teamOf(String? userId) {
+    for (final p in players) {
+      if (p.id == userId) return p.team;
+    }
+    return null;
+  }
 
   int get spotsLeft => maxPlayers > playerCount ? maxPlayers - playerCount : 0;
 

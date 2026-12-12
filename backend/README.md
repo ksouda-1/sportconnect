@@ -9,7 +9,7 @@ Node.js (Express 5) + PostgreSQL. Football only (Project I).
 3. Copy `.env.example` to `.env` and fill in the database password and a `JWT_SECRET`.
 4. `npm run db:reset` — creates the database if needed, builds the schema, seeds universities and venues,
    generates slots and adds demo data. **It deletes all existing data.**
-   Already have a database from before ratings were added? Run `npm run db:update` instead, which keeps your data.
+   Already have a database from before ratings, teams or chat were added? Run `npm run db:update` instead, which keeps your data.
 5. `npm run dev` (auto-restart) or `npm start`.
 6. Optional: `npm run db:samples` adds 18 sample players and a week of matches for a demo. It keeps all existing
    data; run it again when the matches are over.
@@ -102,18 +102,31 @@ Subdomains count: `name@ogr.altinbas.edu.tr` matches Altınbaş (`altinbas.edu.t
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/matches` | Upcoming matches. Filters: `district, format, date` or `from`/`to`, `venue_id, has_space=true, campus_only=true` |
-| GET | `/matches/:id` | Details and roster. `status`: open, full, cancelled, completed (after the end time) |
-| POST 🔒 | `/matches` | `{ slot_id, format, skill_level?, description?, is_campus_only? }`. The host joins automatically |
-| POST 🔒 | `/matches/:id/join` | |
+| GET | `/matches/:id` | Details and roster. `status`: open, full, cancelled, completed (after the end time). Each player has a `team` (A or B); `team_size` and `teams` (players per team) |
+| POST 🔒 | `/matches` | `{ slot_id, format, skill_level?, description?, is_campus_only?, team? }`. The host joins automatically, in team A unless `team` says B |
+| POST 🔒 | `/matches/:id/join` | `{ team? }`: A or B. Without it, the team with more room |
+| POST 🔒 | `/matches/:id/team` | `{ team }`. A player in the match moves to the other team, before kickoff, if it has room |
 | POST 🔒 | `/matches/:id/leave` | Not for the host. Only before kickoff; `left_late` is true within 4 hours of it |
 | POST 🔒 | `/matches/:id/cancel` | Host only, before kickoff. Frees the slot; `cancelled_late` is true within 6 hours of it |
 
 Rules: capacity per format (5v5 8–12, 7v7 12–16, 11v11 18–24; the minimum is a hint only) · the format must be one
 the venue offers · one active match per slot · **409 `SCHEDULE_CONFLICT`** if you already have a match at that
 time · campus-only matches are open only to verified students of the host's university · `price_per_player` is
-indicative, since players pay at the venue.
+indicative, since players pay at the venue · each team holds half the places (`TEAM_FULL` when the chosen one has none left).
 
-Join errors: `MATCH_FULL`, `ALREADY_JOINED`, `CAMPUS_ONLY`, `SCHEDULE_CONFLICT`, `MATCH_STARTED`, `MATCH_CANCELLED`.
+Join errors: `MATCH_FULL`, `TEAM_FULL`, `ALREADY_JOINED`, `CAMPUS_ONLY`, `SCHEDULE_CONFLICT`, `MATCH_STARTED`, `MATCH_CANCELLED`.
+
+### Match chat 🔒
+Two rooms for each player in a match: `all` (everyone in it) and `team` (only their own team; the other team
+can't read it). Players who left lose access. Writing closes 24 hours after the match ends, and messages are
+deleted 30 days after it (`src/services/chat.js`). The app asks for new messages every few seconds.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/matches/:id/chat?room=all\|team&after=<id>` | The last 200 messages, or those after a message id. Also `team` and `can_post` |
+| POST | `/matches/:id/chat` | `{ room, body }`, 1–500 characters. At most 20 messages a minute |
+
+Errors: `NOT_IN_MATCH` (403), `CHAT_CLOSED`, `CHAT_TOO_FAST` (429).
 
 ### Ratings and honor 🔒
 For the players of a finished match.

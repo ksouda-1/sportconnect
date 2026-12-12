@@ -5,7 +5,8 @@ const { optionalText, optionalEnum, throwIfAny, SKILL_LEVELS } = require('../val
 const { requireAuth } = require('../middleware/auth');
 const { notify } = require('../services/notifications');
 const {
-  FORMATS, LATE_LEAVE_HOURS, LATE_CANCEL_HOURS, MATCH_SELECT, shapeMatch, getMatch, lockMatch, findOverlappingMatch,
+  FORMATS, TEAMS, teamSize, LATE_LEAVE_HOURS, LATE_CANCEL_HOURS, MATCH_SELECT,
+  shapeMatch, getMatch, lockMatch, teamCounts, pickTeam, findOverlappingMatch,
 } = require('../services/matches');
 const { updateScores } = require('../services/ratings');
 const config = require('../config');
@@ -73,6 +74,7 @@ router.post('/', requireAuth, async (req, res) => {
   if (body.is_campus_only !== undefined && typeof body.is_campus_only !== 'boolean') {
     fields.is_campus_only = 'Must be true or false.';
   }
+  const team = optionalEnum(body.team, 'team', TEAMS, fields) ?? 'A';
   throwIfAny(fields);
   const campusOnly = body.is_campus_only === true;
 
@@ -116,7 +118,7 @@ router.post('/', requireAuth, async (req, res) => {
       throw err;
     }
     await client.query(`UPDATE venue_time_slots SET status = 'booked' WHERE id = $1`, [slot.id]);
-    await client.query('INSERT INTO match_participants (match_id, user_id) VALUES ($1, $2)', [match.id, host.id]);
+    await client.query('INSERT INTO match_participants (match_id, user_id, team) VALUES ($1, $2, $3)', [match.id, host.id, team]);
     return match.id;
   });
 
@@ -132,8 +134,12 @@ const notificationPayload = (match, extra = {}) => ({
   match_id: match.id, venue_name: match.venue_name, start_time: match.start_time, ...extra,
 });
 
-// POST /api/v1/matches/:id/join
+// POST /api/v1/matches/:id/join { team?: 'A' | 'B' } — without a team, the one with more room
 router.post('/:id/join', requireAuth, async (req, res) => {
+  const fields = {};
+  const requested = optionalEnum(req.body?.team, 'team', TEAMS, fields);
+  throwIfAny(fields);
+
   await db.withTransaction(async (client) => {
     const user = (await client.query(
       'SELECT id, full_name, is_edu_verified, university_id FROM users WHERE id = $1 FOR UPDATE', [req.user.id]
@@ -158,12 +164,13 @@ router.post('/:id/join', requireAuth, async (req, res) => {
       `SELECT count(*)::int AS n FROM match_participants WHERE match_id = $1 AND status = 'confirmed'`, [match.id]
     )).rows[0].n;
     if (count >= match.max_players) throw conflict('MATCH_FULL', 'This match is full.');
+    const team = pickTeam(requested, await teamCounts(client, match.id), teamSize(match));
 
     await client.query(
-      `INSERT INTO match_participants (match_id, user_id) VALUES ($1, $2)
+      `INSERT INTO match_participants (match_id, user_id, team) VALUES ($1, $2, $3)
        ON CONFLICT (match_id, user_id)
-       DO UPDATE SET status = 'confirmed', joined_at = now(), left_at = NULL, left_late = NULL`,
-      [match.id, user.id]
+       DO UPDATE SET status = 'confirmed', team = $3, joined_at = now(), left_at = NULL, left_late = NULL`,
+      [match.id, user.id, team]
     );
     await updateScores(client, [user.id]); // coming back undoes a late leave
     if (count + 1 >= match.max_players) {
@@ -171,6 +178,33 @@ router.post('/:id/join', requireAuth, async (req, res) => {
     }
     await notify(client, [match.host_id], 'player_joined',
       notificationPayload(match, { player_id: user.id, player_name: user.full_name }));
+  });
+
+  res.json({ match: await getMatch(req.params.id) });
+});
+
+// POST /api/v1/matches/:id/team { team: 'A' | 'B' } — a player in the match moves to the other side, before kickoff
+router.post('/:id/team', requireAuth, async (req, res) => {
+  const fields = {};
+  const team = optionalEnum(req.body?.team, 'team', TEAMS, fields);
+  if (!team) fields.team = fields.team || 'Must be one of: A, B.';
+  throwIfAny(fields);
+
+  await db.withTransaction(async (client) => {
+    await client.query('SELECT 1 FROM users WHERE id = $1 FOR UPDATE', [req.user.id]);
+    const match = await lockMatch(client, req.params.id);
+    assertNotOverOrCancelled(match);
+    const me = (await client.query(
+      `SELECT team FROM match_participants WHERE match_id = $1 AND user_id = $2 AND status = 'confirmed'`,
+      [match.id, req.user.id]
+    )).rows[0];
+    if (!me) throw conflict('NOT_IN_MATCH', 'You are not in this match.');
+    if (me.team === team) return;
+    const counts = await teamCounts(client, match.id);
+    if (counts[team] >= teamSize(match)) throw conflict('TEAM_FULL', 'This team is full. Pick the other one.');
+    await client.query(
+      'UPDATE match_participants SET team = $3 WHERE match_id = $1 AND user_id = $2', [match.id, req.user.id, team]
+    );
   });
 
   res.json({ match: await getMatch(req.params.id) });

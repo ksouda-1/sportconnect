@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import 'l10n/strings.dart';
 import 'screens/login_screen.dart';
+import 'screens/match_chat_screen.dart';
 import 'screens/match_detail_screen.dart';
 import 'screens/matches_screen.dart';
 import 'screens/my_matches_screen.dart';
@@ -94,7 +95,9 @@ GoRouter buildRouter(Session session, String initialLocation) => GoRouter(
         if (path == '/') return '/matches';
         final isAuthPage = path == '/login' || path == '/register';
         if (session.isLoggedIn) return isAuthPage ? safeReturnPath(state.uri.queryParameters['from']) : null;
-        final needsLogin = ['/my', '/profile', '/notifications', '/players'].any(path.startsWith) || path.endsWith('/rate');
+        final needsLogin = ['/my', '/profile', '/notifications', '/players'].any(path.startsWith) ||
+            path.endsWith('/rate') ||
+            path.endsWith('/chat');
         return needsLogin ? loginPath(state.uri.toString()) : null;
       },
       errorBuilder: (context, state) => Scaffold(
@@ -112,6 +115,7 @@ GoRouter buildRouter(Session session, String initialLocation) => GoRouter(
             _page('/matches', (_) => const MatchesScreen(), [
               _page(':id', (s) => MatchDetailScreen(id: s.pathParameters['id']!), [
                 _page('rate', (s) => RateScreen(id: s.pathParameters['id']!)),
+                _page('chat', (s) => MatchChatScreen(id: s.pathParameters['id']!)),
               ]),
             ]),
             _page('/venues', (_) => const VenuesScreen(), [

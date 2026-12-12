@@ -24,6 +24,7 @@ api.use('/me', require('./routes/me'));
 api.use('/users', require('./routes/users'));
 api.use('/venues', require('./routes/venues'));
 api.use('/matches/:id/ratings', require('./routes/ratings'));
+api.use('/matches/:id/chat', require('./routes/chat'));
 api.use('/matches', require('./routes/matches'));
 api.use('/verification', require('./routes/verification'));
 api.use('/notifications', require('./routes/notifications'));

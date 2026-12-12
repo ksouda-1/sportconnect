@@ -163,7 +163,8 @@ void main() {
   });
 
   group('line-up', () {
-    RosterPlayer player(int i, [String? position]) => RosterPlayer.fromJson({'id': '$i', 'full_name': 'P$i', 'position': position});
+    RosterPlayer player(int i, [String? position, String? team]) => RosterPlayer.fromJson(
+        {'id': '$i', 'full_name': 'P$i', 'position': position, 'team': team ?? (i.isEven ? 'A' : 'B')});
 
     test('has a spot or a place on the bench for everyone, in every format', () {
       formatCapacity.forEach((format, capacity) {
@@ -187,13 +188,22 @@ void main() {
       }
     });
 
-    test('puts players where they play and spreads them over both teams', () {
+    test('puts players where they play, each on their own team\'s half', () {
       final result = lineUp('7v7', [player(1), player(2, 'goalkeeper'), player(3, 'goalkeeper'), player(4, 'goalkeeper')], 16);
       final spots = spotsFor('7v7');
       final goals = [for (var i = 0; i < spots.length; i++) if (spots[i].position == 'goalkeeper') result[i]?.id];
       expect(goals, unorderedEquals(['2', '3']));
-      expect(result.take(7).nonNulls.length, 2);
-      expect(result.skip(7).nonNulls.length, 2);
+      expect(result.take(7).nonNulls.map((p) => p.id), unorderedEquals(['2', '4']));
+      expect(result.skip(7).take(7).nonNulls.map((p) => p.id), unorderedEquals(['1', '3']));
+    });
+
+    test('a team that fills up goes to its own place on the bench', () {
+      final team = [for (var i = 0; i < 8; i++) player(i, null, 'B')];
+      final result = lineUp('7v7', team, 16);
+      expect(result.take(7).nonNulls, isEmpty);
+      expect(result.skip(7).take(7).nonNulls.length, 7);
+      expect([for (var i = 14; i < 16; i++) result[i]?.id], [null, '7']);
+      expect([for (var i = 0; i < 16; i++) teamOfPlace('7v7', 16, i)].join(), 'AAAAAAABBBBBBBAB');
     });
   });
 }

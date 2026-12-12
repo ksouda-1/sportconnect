@@ -85,8 +85,9 @@ async function addSamples({ password } = {}) {
       await client.query(`UPDATE venue_time_slots SET status = 'booked' WHERE id = $1`, [slot.id]);
       for (const [n, id] of players.entries()) {
         await client.query(
-          `INSERT INTO match_participants (match_id, user_id, joined_at) VALUES ($1, $2, now() + $3 * interval '1 second')`,
-          [match.id, id, n]
+          `INSERT INTO match_participants (match_id, user_id, team, joined_at)
+           VALUES ($1, $2, $4, now() + $3 * interval '1 second')`,
+          [match.id, id, n, n % 2 === 0 ? 'A' : 'B']
         );
       }
       added++;
