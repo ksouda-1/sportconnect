@@ -61,7 +61,16 @@ class _LoginScreenState extends State<LoginScreen> {
                   onSubmitted: () => _button.currentState!.press(),
                   validator: (v) => v!.isEmpty ? context.t('password_required') : null,
                 ),
-                const SizedBox(height: 16),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    // Passed along in memory, not in the address, so the email doesn't end up in the browser history
+                    onPressed: () => context.go('/forgot-password',
+                        extra: checkEmail(_email.text) == null ? _email.text.trim() : null),
+                    child: Text(context.t('forgot_password')),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 FormErrorText(_error),
                 ActionButton(
                   key: _button,

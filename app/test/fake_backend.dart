@@ -102,6 +102,8 @@ class FakeBackend {
     return switch (call) {
       'POST /auth/login' => _json(200, {'token': 'tok', 'user': me}),
       'POST /auth/register' => _json(201, {'token': 'tok', 'user': me}),
+      'POST /auth/forgot-password' => _json(202, {'sent': true, 'expires_in_minutes': 30}),
+      'POST /auth/reset-password' => _json(200, {'token': 'tok2', 'user': me}),
       'GET /me' || 'PATCH /me' => _json(200, {'user': me}),
       'GET /matches' => _json(200, {'matches': [match()]}),
       'GET /me/matches' => _json(200, {'matches': [if (joined) match()]}),

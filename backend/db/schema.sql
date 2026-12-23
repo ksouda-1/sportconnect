@@ -4,8 +4,8 @@
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 
-DROP TABLE IF EXISTS notifications, transactions, ratings, match_ratings, match_participants, matches,
-    venue_time_slots, venue_admin_assignments, venues, user_verifications, users, universities CASCADE;
+DROP TABLE IF EXISTS match_messages, notifications, transactions, ratings, match_ratings, match_participants, matches,
+    venue_time_slots, venue_admin_assignments, venues, password_resets, user_verifications, users, universities CASCADE;
 
 -- Recognized universities (.edu.tr domains). Managed through seed data in Project I.
 CREATE TABLE universities (
@@ -33,6 +33,7 @@ CREATE TABLE users (
     failed_login_count INT NOT NULL DEFAULT 0,
     last_failed_login_at TIMESTAMP WITH TIME ZONE,
     locked_until TIMESTAMP WITH TIME ZONE,
+    password_changed_at TIMESTAMP WITH TIME ZONE,                -- logins from before this time stop working
     deleted_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
@@ -48,6 +49,17 @@ CREATE TABLE user_verifications (
     is_used BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+-- 2b. "Forgot my password" links (single-use, 30-minute tokens, stored hashed)
+CREATE TABLE password_resets (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash VARCHAR(64) NOT NULL UNIQUE,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    used_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX idx_password_resets_user ON password_resets (user_id, created_at);
 
 -- 3. Venues (halı sahas)
 CREATE TABLE venues (

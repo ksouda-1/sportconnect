@@ -310,6 +310,57 @@ void main() {
     expect(find.text('Log in'), findsOneWidget);
   });
 
+  testWidgets('forgot password: the link is sent to the address typed on the login page', (tester) async {
+    final fake = FakeBackend();
+    await open(tester, fake, '/login');
+    await tester.enterText(find.byType(TextFormField).at(0), 'can@example.com');
+    await tap(tester, 'Forgot your password?');
+    expect(find.text('Reset your password'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'can@example.com'), findsOneWidget);
+
+    await tap(tester, 'Send the link');
+    final sent = fake.requests.lastWhere((r) => r.url.path.endsWith('/forgot-password'));
+    expect(jsonDecode(sent.body), {'email': 'can@example.com'});
+    expect(find.textContaining('If can@example.com has an account'), findsOneWidget);
+
+    await tap(tester, 'Back to log in');
+    expect(find.text('Log in to play'), findsOneWidget);
+  });
+
+  testWidgets('the emailed link sets a new password and logs in', (tester) async {
+    final fake = FakeBackend();
+    await open(tester, fake, '/reset-password?token=t1');
+    await tester.enterText(find.byType(TextFormField).at(0), 'NewPass99!');
+    await tester.enterText(find.byType(TextFormField).at(1), 'NewPass98!');
+    await tap(tester, 'Save and log in');
+    expect(find.text('The two passwords are not the same'), findsOneWidget);
+    expect(fake.requests.where((r) => r.url.path.endsWith('/reset-password')), isEmpty);
+
+    await tester.enterText(find.byType(TextFormField).at(1), 'NewPass99!');
+    await tap(tester, 'Save and log in');
+    final sent = fake.requests.lastWhere((r) => r.url.path.endsWith('/reset-password'));
+    expect(jsonDecode(sent.body), {'token': 't1', 'password': 'NewPass99!'});
+    expect(find.text('Your password is changed. Other devices are logged out.'), findsOneWidget);
+    expect(find.text('Take a spot'), findsOneWidget); // the matches page
+    expect(find.text('Log out'), findsNothing); // logged in: the header shows the profile, not "Log in"
+    expect(find.text('Log in'), findsNothing);
+  });
+
+  testWidgets('an old reset link offers a new one', (tester) async {
+    final fake = FakeBackend()..overrides['POST /auth/reset-password'] = apiError(400, 'RESET_LINK_EXPIRED');
+    await open(tester, fake, '/reset-password?token=old');
+    await tester.enterText(find.byType(TextFormField).at(0), 'NewPass99!');
+    await tester.enterText(find.byType(TextFormField).at(1), 'NewPass99!');
+    await tap(tester, 'Save and log in');
+    expect(find.text('This reset link has expired. Ask for a new one.'), findsOneWidget);
+    await tap(tester, 'Get a new link');
+    expect(find.text('Reset your password'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, FakeBackend(), '/reset-password');
+    expect(find.text('This reset link is not valid. Ask for a new one.'), findsOneWidget);
+  });
+
   testWidgets('switching the language', (tester) async {
     await open(tester, FakeBackend(), '/matches');
     await tap(tester, 'TR');
@@ -355,7 +406,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: 'pop-up');
         await tester.pumpWidget(const SizedBox());
-        for (final path in ['/matches', '/login', '/register']) {
+        for (final path in ['/matches', '/login', '/register', '/forgot-password', '/reset-password?token=t1', '/reset-password']) {
           await open(tester, FakeBackend(), path, language: language, size: size);
           expect(tester.takeException(), isNull, reason: path);
           await tester.pumpWidget(const SizedBox());

@@ -38,6 +38,33 @@ const strings = <String, (String, String)>{
   'password': ('Password', 'Şifre'),
   'show_password': ('Show password', 'Şifreyi göster'),
   'hide_password': ('Hide password', 'Şifreyi gizle'),
+  'forgot_password': ('Forgot your password?', 'Şifreni mi unuttun?'),
+  'forgot_title': ('Reset your password', 'Şifreni sıfırla'),
+  'forgot_text': (
+    'Enter the email address of your account. We will send you a link to choose a new password.',
+    'Hesabının e-posta adresini yaz. Yeni şifre seçmen için sana bir bağlantı göndereceğiz.',
+  ),
+  'forgot_send': ('Send the link', 'Bağlantıyı gönder'),
+  'forgot_sent': (
+    'If {email} has an account, a link is on its way. It works for 30 minutes.',
+    '{email} adresine ait bir hesap varsa bağlantı yolda. 30 dakika geçerli.',
+  ),
+  'forgot_sent_hint': (
+    'No email after a few minutes? Check your spam folder, or try again.',
+    'Birkaç dakika içinde e-posta gelmezse spam klasörüne bak veya tekrar dene.',
+  ),
+  'forgot_again': ('Use another address', 'Başka bir adres kullan'),
+  'back_to_login': ('Back to log in', 'Girişe dön'),
+  'reset_title': ('Choose a new password', 'Yeni şifre seç'),
+  'new_password': ('New password', 'Yeni şifre'),
+  'repeat_password': ('New password again', 'Yeni şifre tekrar'),
+  'passwords_differ': ('The two passwords are not the same', 'İki şifre aynı değil'),
+  'reset_save': ('Save and log in', 'Kaydet ve giriş yap'),
+  'reset_done': (
+    'Your password is changed. Other devices are logged out.',
+    'Şifren değişti. Diğer cihazlardaki oturumlar kapatıldı.',
+  ),
+  'reset_new_link': ('Get a new link', 'Yeni bağlantı al'),
   'password_hint': (
     'At least 8 characters, with a digit and a special character',
     'En az 8 karakter, bir rakam ve bir özel karakter'
@@ -401,6 +428,9 @@ const strings = <String, (String, String)>{
   'err_UNIVERSITY_NOT_RECOGNIZED': ("We don't know this university yet.", 'Bu üniversiteyi henüz tanımıyoruz.'),
   'err_EDU_EMAIL_TAKEN': ('This address is linked to another account.', 'Bu adres başka bir hesaba bağlı.'),
   'err_ALREADY_VERIFIED': ('Your account is already verified.', 'Hesabın zaten doğrulanmış.'),
+  'err_RESET_LINK_INVALID': ('This reset link is not valid. Ask for a new one.', 'Bu sıfırlama bağlantısı geçersiz. Yeni bir tane iste.'),
+  'err_RESET_LINK_USED': ('This reset link was already used. Ask for a new one.', 'Bu sıfırlama bağlantısı zaten kullanıldı. Yeni bir tane iste.'),
+  'err_RESET_LINK_EXPIRED': ('This reset link has expired. Ask for a new one.', 'Bu sıfırlama bağlantısının süresi doldu. Yeni bir tane iste.'),
   'err_TOO_MANY_REQUESTS': ('You can ask for 3 links per hour. Try again later.', 'Saatte en fazla 3 bağlantı isteyebilirsin. Daha sonra tekrar dene.'),
 };
 

@@ -11,6 +11,7 @@ import 'screens/match_detail_screen.dart';
 import 'screens/matches_screen.dart';
 import 'screens/my_matches_screen.dart';
 import 'screens/notifications_screen.dart';
+import 'screens/password_reset_screens.dart';
 import 'screens/player_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/rate_screen.dart';
@@ -82,7 +83,7 @@ class _DragScroll extends MaterialScrollBehavior {
 
 /// Only paths inside the app, so a crafted link can't send people elsewhere after login.
 String safeReturnPath(String? from) =>
-    from != null && from.startsWith('/') && !from.startsWith('//') && !from.startsWith('/login') && !from.startsWith('/register')
+    from != null && from.startsWith('/') && !from.startsWith('//') && !['/login', '/register', '/forgot-password', '/reset-password'].any(from.startsWith)
         ? from
         : '/matches';
 
@@ -93,7 +94,7 @@ GoRouter buildRouter(Session session, String initialLocation) => GoRouter(
         if (session.status != SessionStatus.ready) return null;
         final path = state.uri.path;
         if (path == '/') return '/matches';
-        final isAuthPage = path == '/login' || path == '/register';
+        final isAuthPage = path == '/login' || path == '/register' || path == '/forgot-password';
         if (session.isLoggedIn) return isAuthPage ? safeReturnPath(state.uri.queryParameters['from']) : null;
         final needsLogin = ['/my', '/profile', '/notifications', '/players'].any(path.startsWith) ||
             path.endsWith('/rate') ||
@@ -127,6 +128,8 @@ GoRouter buildRouter(Session session, String initialLocation) => GoRouter(
             _page('/notifications', (_) => const NotificationsScreen()),
             _page('/login', (s) => LoginScreen(from: s.uri.queryParameters['from'])),
             _page('/register', (s) => RegisterScreen(from: s.uri.queryParameters['from'])),
+            _page('/forgot-password', (s) => ForgotPasswordScreen(email: s.extra is String ? s.extra as String : null)),
+            _page('/reset-password', (s) => ResetPasswordScreen(token: s.uri.queryParameters['token'])),
           ],
         ),
       ],

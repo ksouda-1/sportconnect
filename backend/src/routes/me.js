@@ -63,7 +63,7 @@ router.get('/matches', async (req, res) => {
 // GET /api/v1/me/export — KVKK: all personal data as a downloadable JSON file
 router.get('/export', async (req, res) => {
   const id = req.user.id;
-  const [user, matches, verifications, notifications, matchRatings, given, received, messages] = await Promise.all([
+  const [user, matches, verifications, notifications, matchRatings, given, received, messages, resets] = await Promise.all([
     db.query(
       `SELECT u.id, u.email, u.full_name, u.role, u.status, u.district, u.position, u.skill_level,
               u.edu_email, u.is_edu_verified, un.name AS university_name,
@@ -97,6 +97,7 @@ router.get('/export', async (req, res) => {
        FROM match_messages WHERE user_id = $1 ORDER BY id`,
       [id]
     ),
+    db.query('SELECT created_at, expires_at, used_at FROM password_resets WHERE user_id = $1 ORDER BY created_at', [id]),
   ]);
 
   res.attachment('sportconnect-my-data.json').json({
@@ -109,6 +110,7 @@ router.get('/export', async (req, res) => {
     ratings_given: given.rows,
     ratings_received: received.rows,
     chat_messages: messages.rows,
+    password_reset_requests: resets.rows,
   });
 });
 
@@ -151,6 +153,7 @@ router.delete('/', async (req, res) => {
     }
 
     await client.query('DELETE FROM user_verifications WHERE user_id = $1', [user.id]);
+    await client.query('DELETE FROM password_resets WHERE user_id = $1', [user.id]);
     await client.query('DELETE FROM notifications WHERE user_id = $1', [user.id]);
     await client.query('DELETE FROM match_messages WHERE user_id = $1', [user.id]);
     // What others said about this user goes; the ratings they gave stay, without a name
