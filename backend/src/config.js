@@ -24,6 +24,8 @@ module.exports = {
     },
   // Public beta: keep a few sample matches on the site (see src/services/samples.js)
   sampleMatches: env.SAMPLE_MATCHES === 'true',
+  // Brevo's email API; the live site uses it because Render's free plan blocks SMTP
+  brevoApiKey: env.BREVO_API_KEY,
   smtp: {
     host: env.SMTP_HOST,
     port: Number(env.SMTP_PORT) || 587,
