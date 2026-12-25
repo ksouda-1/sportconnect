@@ -26,8 +26,14 @@ services:
         value: https://ksouda-1.github.io/sportconnect
       - key: SAMPLE_MATCHES
         value: "true"
-      # Email for .edu.tr verification and password resets (Gmail: smtp.gmail.com, 587, an app password).
-      # Without it the emails are only printed in the Render logs, so nobody can reset a password.
+      # Email for .edu.tr verification and password resets. Render's free plan blocks SMTP, so the live
+      # site sends through Brevo's API: paste its key here, and set MAIL_FROM (or SMTP_USER) to the
+      # sender address confirmed in Brevo. Without a key the emails only go to the Render logs.
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      # SMTP (Gmail: smtp.gmail.com, 587, an app password) only works on a paid Render plan or locally
       - key: SMTP_HOST
         sync: false
       - key: SMTP_USER

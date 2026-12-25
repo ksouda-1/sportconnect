@@ -47,6 +47,7 @@ The beta runs on free plans: the database on [Neon](https://neon.tech), the API 
 - Pitch photos are deployed with the API, with their credits.
 - Render's free plan sleeps after 15 minutes without visits, so the first request after that takes about a minute.
 - `db:reset` and `db:samples` refuse to run when `DATABASE_URL` is set.
+- Render's free plan blocks SMTP (connections to mail servers time out), so the live API sends email through [Brevo](https://www.brevo.com)'s web API: set `BREVO_API_KEY`, and `MAIL_FROM` to the sender address confirmed in Brevo. When the key is set it wins over SMTP; locally, SMTP (for example Gmail) still works.
 
 ## Conventions
 
