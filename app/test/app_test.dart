@@ -234,7 +234,7 @@ void main() {
     expect(find.text('New member: everyone starts at 4.0'), findsOneWidget);
   });
 
-  testWidgets('the filters on the home page ask the server', (tester) async {
+  testWidgets('the filters on the matches page ask the server', (tester) async {
     final fake = FakeBackend();
     await open(tester, fake, '/matches');
     expect(find.text('Take a spot'), findsOneWidget);
@@ -250,7 +250,7 @@ void main() {
     expect(find.text('Football in Istanbul, any night'), findsOneWidget);
   });
 
-  testWidgets('the home page explains what went wrong', (tester) async {
+  testWidgets('the matches page explains what went wrong', (tester) async {
     await open(tester, FakeBackend()..overrides['GET /venues'] = apiError(404, 'NOT_FOUND'), '/matches');
     expect(find.text('This no longer exists.'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
@@ -361,6 +361,25 @@ void main() {
     expect(find.text('This reset link is not valid. Ask for a new one.'), findsOneWidget);
   });
 
+  testWidgets('the home page explains the app and leads to the matches', (tester) async {
+    await open(tester, FakeBackend(), '/');
+    expect(find.text('Find a game. Bring your boots.'), findsOneWidget);
+    expect(find.text('These matches need players'), findsOneWidget);
+    expect(find.text('How it works'), findsOneWidget);
+    expect(find.text('Create account'), findsOneWidget);
+    await tap(tester, 'See all matches');
+    expect(find.text('Take a spot'), findsOneWidget);
+    await tap(tester, 'SportConnect');
+    expect(find.text('Find a game. Bring your boots.'), findsOneWidget);
+  });
+
+  testWidgets('the home page greets a member and shows their next match', (tester) async {
+    await open(tester, FakeBackend()..joined = true, '/', loggedIn: true);
+    expect(find.textContaining('Welcome back'), findsOneWidget);
+    expect(find.text('Your next match'), findsOneWidget);
+    expect(find.text('Create account'), findsNothing);
+  });
+
   testWidgets('switching the language', (tester) async {
     await open(tester, FakeBackend(), '/matches');
     await tap(tester, 'TR');
@@ -373,7 +392,7 @@ void main() {
     for (final size in const [Size(360, 740), Size(800, 900), Size(1280, 800)]) {
       testWidgets('all pages fit: $language, ${size.width.toInt()} px wide', (tester) async {
         for (final path in [
-          '/matches', '/matches/m1', '/matches/m1/chat', '/venues', '/venues/v1', '/players/h1', '/my', '/profile',
+          '/', '/matches', '/matches/m1', '/matches/m1/chat', '/venues', '/venues/v1', '/players/h1', '/my', '/profile',
           '/notifications',
         ]) {
           final fake = FakeBackend()
@@ -406,7 +425,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: 'pop-up');
         await tester.pumpWidget(const SizedBox());
-        for (final path in ['/matches', '/login', '/register', '/forgot-password', '/reset-password?token=t1', '/reset-password']) {
+        for (final path in ['/', '/matches', '/login', '/register', '/forgot-password', '/reset-password?token=t1', '/reset-password']) {
           await open(tester, FakeBackend(), path, language: language, size: size);
           expect(tester.takeException(), isNull, reason: path);
           await tester.pumpWidget(const SizedBox());
