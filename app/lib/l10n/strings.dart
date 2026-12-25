@@ -307,6 +307,40 @@ const strings = <String, (String, String)>{
   'one_honor': ('Honored once', '1 kez onurlandırıldı'),
   'n_honors': ('Honored {n} times', '{n} kez onurlandırıldı'),
 
+  // Home
+  'home_title': ('Find a game. Bring your boots.', 'Maçını bul, kramponlarını getir.'),
+  'home_sub': (
+    'Casual halı saha matches across Istanbul. Join a game that needs players, or pick a pitch and host your own.',
+    "İstanbul'un dört bir yanında halı saha maçları. Oyuncu arayan bir maça katıl ya da bir saha seçip kendi maçını düzenle.",
+  ),
+  'home_hi': ('Welcome back, {name}', 'Tekrar hoş geldin, {name}'),
+  'home_stat_matches': ('upcoming matches', 'yaklaşan maç'),
+  'home_stat_spots': ('open spots', 'boş yer'),
+  'home_stat_pitches': ('pitches', 'saha'),
+  'home_your_next': ('Your next match', 'Sıradaki maçın'),
+  'home_need_players': ('These matches need players', 'Bu maçlar oyuncu arıyor'),
+  'home_all_matches': ('See all matches', 'Tüm maçları gör'),
+  'home_how_title': ('How it works', 'Nasıl çalışır?'),
+  'home_step1_title': ('Find a match', 'Maç bul'),
+  'home_step1_text': (
+    'Filter by day, district and format, and see how many spots are left.',
+    'Güne, ilçeye ve formata göre filtrele, kaç yer kaldığını gör.',
+  ),
+  'home_step2_title': ('Pick a side', 'Takımını seç'),
+  'home_step2_text': (
+    'Join team A or B. Share the invite link with friends and plan in your team chat.',
+    'A ya da B takımına katıl. Davet linkini arkadaşlarınla paylaş, takım sohbetinde plan yap.',
+  ),
+  'home_step3_title': ('Play, then rate', 'Oyna, sonra puanla'),
+  'home_step3_text': (
+    'After the match, rate the game and honor good teammates. Showing up builds your reliability score.',
+    'Maçtan sonra maçı puanla, iyi takım arkadaşlarını onurlandır. Maçlara gelmek güvenilirlik puanını yükseltir.',
+  ),
+  'home_footer': (
+    'A graduation project at Altınbaş University. Football only for now.',
+    'Altınbaş Üniversitesi bitirme projesi. Şimdilik yalnızca futbol.',
+  ),
+
   // Venues
   'venues_title': ('Pick a pitch', 'Saha seç'),
   'host_title': ('Pick a pitch, host a match', 'Saha seç, maç düzenle'),
@@ -350,6 +384,7 @@ const strings = <String, (String, String)>{
   'my_upcoming_empty': ("You have no upcoming matches.", 'Yaklaşan maçın yok.'),
   'my_past_empty': ('Matches you have played will show up here.', 'Oynadığın maçlar burada görünecek.'),
   'find_match': ('Find a match', 'Maç bul'),
+  'go_home': ('Go to the home page', 'Ana sayfaya git'),
   'you_host': ('You host', 'Sen düzenliyorsun'),
 
   // Profile

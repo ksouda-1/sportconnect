@@ -134,7 +134,7 @@ class SiteHeader extends StatelessWidget {
             Semantics(
               button: true,
               child: InkWell(
-                onTap: () => context.go('/matches'),
+                onTap: () => context.go('/'),
                 child: Text('SportConnect', style: display(phone ? 28 : 32)),
               ),
             ),

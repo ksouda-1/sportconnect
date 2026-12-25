@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'l10n/strings.dart';
+import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/match_chat_screen.dart';
 import 'screens/match_detail_screen.dart';
@@ -24,7 +25,7 @@ import 'widgets/app_shell.dart';
 import 'widgets/common.dart';
 
 class SportConnectApp extends StatefulWidget {
-  const SportConnectApp({super.key, required this.session, this.initialLocation = '/matches'});
+  const SportConnectApp({super.key, required this.session, this.initialLocation = '/'});
   final Session session;
   final String initialLocation;
 
@@ -93,7 +94,6 @@ GoRouter buildRouter(Session session, String initialLocation) => GoRouter(
       redirect: (context, state) {
         if (session.status != SessionStatus.ready) return null;
         final path = state.uri.path;
-        if (path == '/') return '/matches';
         final isAuthPage = path == '/login' || path == '/register' || path == '/forgot-password';
         if (session.isLoggedIn) return isAuthPage ? safeReturnPath(state.uri.queryParameters['from']) : null;
         final needsLogin = ['/my', '/profile', '/notifications', '/players'].any(path.startsWith) ||
@@ -105,7 +105,7 @@ GoRouter buildRouter(Session session, String initialLocation) => GoRouter(
         body: Center(
           child: EmptyState(
             context.t('page_not_found'),
-            action: FilledButton(onPressed: () => context.go('/matches'), child: Text(context.t('find_match'))),
+            action: FilledButton(onPressed: () => context.go('/'), child: Text(context.t('go_home'))),
           ),
         ),
       ),
@@ -113,6 +113,7 @@ GoRouter buildRouter(Session session, String initialLocation) => GoRouter(
         ShellRoute(
           builder: (context, state, child) => AppShell(path: state.uri.path, child: child),
           routes: [
+            _page('/', (_) => const HomeScreen()),
             _page('/matches', (_) => const MatchesScreen(), [
               _page(':id', (s) => MatchDetailScreen(id: s.pathParameters['id']!), [
                 _page('rate', (s) => RateScreen(id: s.pathParameters['id']!)),
