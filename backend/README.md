@@ -9,7 +9,7 @@ Node.js (Express 5) + PostgreSQL. Football only (Project I).
 3. Copy `.env.example` to `.env` and fill in the database password and a `JWT_SECRET`.
 4. `npm run db:reset` — creates the database if needed, builds the schema, seeds universities and venues,
    generates slots and adds demo data. **It deletes all existing data.**
-   Already have a database from before ratings, teams or chat were added? Run `npm run db:update` instead, which keeps your data.
+   Already have a database from before ratings, teams, chat or password resets were added? Run `npm run db:update` instead, which keeps your data.
 5. `npm run dev` (auto-restart) or `npm start`.
 6. Optional: `npm run db:samples` adds 18 sample players and a week of matches for a demo. It keeps all existing
    data; run it again when the matches are over.
@@ -62,8 +62,10 @@ The beta runs on free plans: the database on [Neon](https://neon.tech), the API 
 |---|---|---|---|
 | POST | `/auth/register` | `email, password, full_name, privacy_accepted: true, district?` | Password: 8+ characters with a digit and a special character. 201 → `{ token, user }` |
 | POST | `/auth/login` | `email, password` | 401 `INVALID_CREDENTIALS`; 423 `ACCOUNT_LOCKED` after 5 failures (15 minutes) |
+| POST | `/auth/forgot-password` | `email` | Always 202 `{ sent: true, expires_in_minutes: 30 }`, also for unknown addresses, so nobody can test who has an account. Active accounts get an email with a single-use link to the app (`PUBLIC_APP_URL/#/reset-password?token=…`). At most 3 links an hour per account; more requests get the same answer but no email |
+| POST | `/auth/reset-password` | `token, password` | Same password rules as sign-up. 200 → `{ token, user }` (logged in). 400 `RESET_LINK_INVALID` / `RESET_LINK_USED` / `RESET_LINK_EXPIRED`. Closes the user's other open links and lifts a login lock |
 
-Logging out means the app deletes its token; tokens are not revoked on the server in Project I.
+Logging out means the app deletes its token. Tokens are not revoked one by one, but a password reset ends every login made before it (401 `INVALID_TOKEN`).
 
 ### My account 🔒
 | Method | Path | Notes |

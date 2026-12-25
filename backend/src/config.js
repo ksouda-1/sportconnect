@@ -5,6 +5,8 @@ const env = process.env;
 module.exports = {
   port: Number(env.PORT) || 5000,
   publicApiUrl: env.PUBLIC_API_URL || `http://localhost:${Number(env.PORT) || 5000}`,
+  // Where the web app runs; links in emails ("reset your password") open it
+  publicAppUrl: (env.PUBLIC_APP_URL || 'http://localhost:8080').replace(/\/+$/, ''),
   jwtSecret: env.JWT_SECRET,
   jwtExpiresIn: '7d',
   bcryptRounds: 12,

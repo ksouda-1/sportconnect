@@ -56,6 +56,12 @@ class ApiClient {
         'privacy_accepted': true,
       }));
 
+  /// Sends a reset link if the address has an account. The answer is the same either way.
+  Future<void> forgotPassword(String email) => _send('POST', '/auth/forgot-password', body: {'email': email});
+
+  Future<(String, Profile)> resetPassword(String token, String password) async =>
+      _tokenAndUser(await _send('POST', '/auth/reset-password', body: {'token': token, 'password': password}));
+
   Future<Profile> me() async => Profile.fromJson((await _send('GET', '/me'))['user']);
 
   Future<Profile> updateMe(Map<String, String?> changes) async =>

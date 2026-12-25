@@ -8,7 +8,7 @@ const path = require('path');
 const db = require('../src/db');
 
 // In the order they were added. Each file is safe to run again.
-const FILES = ['update-ratings.sql', 'update-chat.sql'];
+const FILES = ['update-ratings.sql', 'update-chat.sql', 'update-password-reset.sql'];
 
 db.withTransaction(async (client) => {
   for (const file of FILES) {

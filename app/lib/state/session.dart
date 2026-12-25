@@ -70,6 +70,9 @@ class Session extends ChangeNotifier {
   }) async =>
       _enter(await api.register(email: email, password: password, fullName: fullName, district: district));
 
+  /// Sets the new password from an emailed link and logs in with it.
+  Future<void> resetPassword(String token, String password) async => _enter(await api.resetPassword(token, password));
+
   Future<void> _enter((String, Profile) result) async {
     api.token = result.$1;
     user = result.$2;

@@ -21,9 +21,13 @@ services:
         generateValue: true
       - key: PUBLIC_API_URL
         sync: false
+      # Where the web app runs: "reset your password" emails link to it
+      - key: PUBLIC_APP_URL
+        value: https://ksouda-1.github.io/sportconnect
       - key: SAMPLE_MATCHES
         value: "true"
-      # Optional: email for .edu.tr verification (Gmail: smtp.gmail.com, 587, an app password)
+      # Email for .edu.tr verification and password resets (Gmail: smtp.gmail.com, 587, an app password).
+      # Without it the emails are only printed in the Render logs, so nobody can reset a password.
       - key: SMTP_HOST
         sync: false
       - key: SMTP_USER
